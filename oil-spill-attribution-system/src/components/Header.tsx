@@ -32,9 +32,6 @@ export const Header: React.FC<HeaderProps> = ({
               NTRO v1.4
             </span>
           </div>
-          <p className="text-xs text-[#6c6a64] hidden sm:block">
-            Satellite SAR detection · Reverse Lagrangian drift hindcast · AIS/GFW dark vessel correlation
-          </p>
         </div>
       </div>
 

@@ -20,7 +20,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({ currentCase }) => {
                 PROTOTYPE
               </span>
               <span className="text-xs text-[#6c6a64] font-medium">
-                Real Drift + AIS Data · {currentCase.locationName}
+                {currentCase.locationName}
               </span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">

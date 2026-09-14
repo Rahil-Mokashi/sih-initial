@@ -12,7 +12,7 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase, onC
     window.print();
   };
 
-  const { topSuspect, environmental, provenance } = currentCase;
+  const { topSuspect, environmental, provenance, rankedCandidates } = currentCase;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/70 backdrop-blur-xs animate-fadeIn overflow-y-auto">
@@ -119,6 +119,70 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase, onC
               <p>
                 <strong>Corroborating Evidence:</strong> {topSuspect.behaviorSummary}
               </p>
+            </div>
+          </div>
+
+          {/* Complete Ranked Suspect Pool */}
+          <div className="border border-[#e6dfd8] rounded-xl p-5 space-y-3">
+            <h3 className="font-serif font-bold text-[#8f482f] uppercase tracking-wider text-xs border-b border-[#e6dfd8] pb-2">
+              Complete Ranked Suspect Pool ({rankedCandidates.length} vessel{rankedCandidates.length === 1 ? '' : 's'} evaluated)
+            </h3>
+            <div className="space-y-2.5">
+              {rankedCandidates.map((v) => (
+                <div
+                  key={v.id}
+                  className="border border-[#e6dfd8] rounded-lg p-3 text-xs"
+                  style={{ breakInside: 'avoid' }}
+                >
+                  <div className="flex flex-wrap justify-between items-start gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-[#8f482f]">#{v.rank}</span>{' '}
+                      <span className="font-serif font-bold text-sm text-[#141413]">{v.name}</span>
+                      <span className="text-[#6c6a64] font-mono ml-2">
+                        MMSI: {v.mmsi} · IMO: {v.imo} · Flag: {v.flag}
+                      </span>
+                    </div>
+                    <span
+                      className={`font-mono font-bold px-2 py-0.5 rounded border text-xs ${
+                        v.matchScore >= 90
+                          ? 'bg-[#5db872]/20 text-[#0f8378] border-[#5db872]/40'
+                          : v.matchScore >= 70
+                          ? 'bg-[#e8a55a]/20 text-[#8f482f] border-[#e8a55a]/40'
+                          : 'bg-[#efeeea] text-[#54433e] border-[#e6dfd8]'
+                      }`}
+                    >
+                      {v.matchScore}% match
+                    </span>
+                  </div>
+
+                  {v.evidenceTags.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {v.evidenceTags.map((tag, idx) => (
+                        <span
+                          key={idx}
+                          className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                            tag.includes('Blackout') || tag.includes('AIS Gap') || tag.includes('Dark')
+                              ? 'bg-[#ffdad6] text-[#c64545] border border-[#c64545]/20 font-bold'
+                              : tag.includes('Speed')
+                              ? 'bg-[#e8a55a]/20 text-[#8f482f]'
+                              : 'bg-[#efeeea] text-[#54433e]'
+                          }`}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="mt-1.5 text-[#3d3d3a] leading-relaxed">
+                    <strong>Flagging rationale:</strong> {v.behaviorSummary}{' '}
+                    <span className="text-[#6c6a64] font-mono">
+                      ({v.distFromOriginKm} km from origin, +{v.timeGapHours}h time gap
+                      {v.aisGapIntentional ? `, likely-intentional AIS gap${v.aisGapHours ? ` (${v.aisGapHours.toFixed(0)}h)` : ''}` : ''})
+                    </span>
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
 

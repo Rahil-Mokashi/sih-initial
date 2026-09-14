@@ -50,9 +50,6 @@ export const RankedLeadsTable: React.FC<RankedLeadsTableProps> = ({
           <h2 className="font-serif text-lg font-bold text-[#141413]">
             Ranked Investigation Leads
           </h2>
-          <p className="text-xs text-[#6c6a64]">
-            Composite scoring based on spatial proximity, temporal window, and dark vessel behavior
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-[#6c6a64] bg-[#f4f4f0] px-2.5 py-1 rounded border border-[#e6dfd8]">

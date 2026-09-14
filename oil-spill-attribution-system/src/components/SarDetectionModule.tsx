@@ -63,9 +63,6 @@ export const SarDetectionModule: React.FC<SarDetectionModuleProps> = ({ currentC
           <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#141413]">
             Detection & Geometric Characterization
           </h3>
-          <p className="text-xs text-[#6c6a64] mt-0.5">
-            Real trained U-Net/ResNet18 checkpoint · upload your own SAR tile or review the pre-rendered demo below
-          </p>
         </div>
         <span className="text-xs font-mono bg-[#efeeea] px-2.5 py-1 rounded text-[#141413] border border-[#e6dfd8]">
           Sensor: {currentCase.satelliteSensor}

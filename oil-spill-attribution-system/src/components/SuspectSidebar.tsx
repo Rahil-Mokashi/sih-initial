@@ -32,9 +32,6 @@ export const SuspectSidebar: React.FC<SuspectSidebarProps> = ({
         <h3 className="font-serif text-lg font-bold text-[#141413]">
           Top Suspect Profile
         </h3>
-        <p className="text-xs text-[#6c6a64] mt-0.5">
-          Analyzing evidence correlated with drift back trajectory.
-        </p>
       </div>
 
       {/* Panel Content Scroll Area */}
@@ -159,7 +156,7 @@ export const SuspectSidebar: React.FC<SuspectSidebarProps> = ({
       {/* Footer Provenance Stamp */}
       <div className="p-3 border-t border-[#e6dfd8] bg-[#f4f4f0]">
         <p className="text-[10px] font-mono text-[#6c6a64] text-center opacity-85">
-          First-pass heuristic scoring (distance + timing + AIS-gap behavior) -- not calibrated against labeled ground truth
+          Heuristic scoring -- not calibrated against labeled ground truth
         </p>
       </div>
     </div>
