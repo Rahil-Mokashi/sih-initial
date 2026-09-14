@@ -1633,3 +1633,690 @@ targeted epoch 2/15.
 checkpoint footprint for all three 15-epoch arms (3 pruned epoch
 checkpoints + best.pt + final.pt each, ~745MB/arm) is ~2.2GB -- over 30x
 headroom.
+
+---
+
+## 2026-09-02/03 -- exp01a prediction collapse: four scratch tests, all four
+lose to baseline -- open structural question, not a tuning fix
+
+**Real bug found before any of this could even run correctly**: exp01a
+(Band 1, 15 real epochs) had already collapsed to a near-constant ~0.40
+prediction everywhere on the ablation subset -- confirmed via a real
+inference diagnostic (`scripts/_diag_exp01a_predictions.py`, new: loads a
+checkpoint, runs real forward passes on 15 oil + 10 non-oil val images,
+reports mean predicted probability split by whether the tile has real
+oil, plus correlation with true oil fraction) reading the actual
+checkpoint, not guessed from training-loop `val_dice` alone. Separately,
+found and fixed a real methodological gap this investigation would have
+otherwise silently tripped over: `scripts/evaluate.py`'s `predict_probs`
+call hardcoded the ORIGINAL global `[-40, 10]` dB normalization range --
+every checkpoint trained via `train.py`'s per-band normalization (exp01*,
+every scratch variant below) would have been silently fed mis-scaled
+input and scored meaninglessly. Fixed properly: `src/detection/inference.py`'s
+`predict_probs` gained an optional `normalize_fn` override (`None`
+reproduces the exact old behavior for the epoch-39/44 checkpoints), and
+`scripts/evaluate.py` gained a `--config` flag to build the correct
+per-band normalizer from a checkpoint's own training config.
+
+**Four scratch tests, isolated one variable at a time, all fresh 5-epoch
+runs on the same ablation subset/manifest/amp/channels_last/seed=42,
+compared against the corrected real baseline (oil-tiles-only IoU
+**0.1056**, Dice 0.1666, Precision 0.1383, Recall 0.4800, nodata-masked,
+full 386-image val set, threshold 0.35):**
+
+| variant | loss | best real oil-tiles-only IoU (own best threshold) | oil-tile vs non-oil-tile mean pred prob | correlation w/ true oil frac |
+|---|---|---|---|---|
+| baseline (epoch-39, for reference) | DiceBCE, pos_weight=32.6 | **0.1056** | -- | 0.18 |
+| exp01a itself (15 real epochs, not a scratch test) | DiceBCE, pos_weight=32.6 | not real-metric-checked; diagnostic shows collapse to ~0.40 everywhere | ~0.40 / ~0.40 (no real gap) | not separately measured |
+| scratch: Focal | FocalLoss (alpha=0.25, gamma=2.0), no pos_weight | 0.0798 (threshold 0.10) | collapsed toward 0 (0.16-ish mean); IoU=0 flat at the 0.35 threshold baseline uses | 0.13 |
+| scratch: Tversky | TverskyLoss (alpha=0.3, beta=0.7) | 0.0799 -- **completely flat 0.0798-0.0799 across the ENTIRE 0.05-0.50 sweep**, recall pinned ~1.0 throughout -- a real, unambiguous collapse-to-everything signature, reproducing the exact "0.0800 at every threshold" pattern the original full-dataset `trial_tversky` run showed months earlier | 0.999 / 0.959 (both near-ceiling, no real gap) | 0.20 |
+| scratch: reduced LR (DiceBCE, pos_weight=32.6, lr=0.0001, 10x lower than exp01a's 0.001) | DiceBCE, pos_weight=32.6 | 0.0805 (threshold 0.30) | 0.373 / 0.379 (**essentially identical** -- no real separation) | 0.11 |
+
+**The reduced-LR run looked promising in training-loop terms before the
+real check** -- unlike Focal/Tversky, its loss decreased monotonically
+(2.0853 -> 2.0105 across 5 epochs) and `val_dice` climbed to new bests at
+epochs 2, 4, and 5 (0.0311 -> 0.0326), not an obvious flat plateau. The
+real inference diagnostic and threshold sweep showed this was still a
+near-constant-output collapse underneath: oil-tile mean predicted
+probability (0.373) is essentially identical to non-oil-tile mean
+(0.379), and the best real per-tile IoU anywhere in the full 0.05-0.50
+sweep (0.0805) never approaches baseline's 0.1056. A slowly-improving
+raw training loss is not the same as the model learning to discriminate
+oil from non-oil pixels -- this is exactly the kind of gap Gate B of the
+Phase 0 metric audit exists to catch.
+
+**Per a pre-agreed branching plan: neither condition to continue
+training this run (real IoU beating 0.1056 AND real oil/non-oil
+separation in the diagnostic) was met, so this stops here** -- not
+extended to 20 epochs, no further scratch variant chained.
+
+**Honest conclusion, stated plainly rather than papered over**: four
+independent interventions -- the original setup's own 15-epoch run,
+FocalLoss, TverskyLoss, and a 10x-lower learning rate -- all collapsed to
+some near-constant, non-discriminating output on this ablation subset,
+each with real numbers now on record rather than an assumption. This
+reads as an open structural question (something about the ablation
+subset itself, the per-band Band-1-alone normalization, or the model/
+architecture on this specific data slice), not something a fifth loss-
+function or hyperparameter guess is likely to fix tonight. **Next
+diagnostic direction is intentionally left for the next session/user
+decision, not guessed at here** -- candidates worth considering, not yet
+tried: whether the *full* (non-ablation) training manifest behaves
+differently (the original working epoch-39 baseline was NOT trained on
+this tile-level ablation subset -- unconfirmed whether the subset itself
+is a contributing factor), whether Band 1 alone (vs. both bands, exp01c)
+is specifically the problem, or a from-scratch sanity/overfit check on
+this exact ablation subset+normalization combo (mirroring the original
+Gate A 12-tile overfit test) to rule out a pipeline-level bug before
+assuming it's purely a learning-dynamics problem.
+
+**configs/exp01a/b/c.yaml untouched throughout** -- no changes, and the
+real 15-epoch ablation comparison run has NOT been started, per explicit
+instruction to hold that decision for the user.
+
+## 2026-09-07 -- normalization-isolation test: per-band normalization
+ruled OUT as the cause; infra crash fixed along the way
+
+**Started from a specific question**: does epoch-39 (real signal, oil-IoU
+0.1074) differ from all five of the prior night's collapsed runs (original
+DiceBCE, Focal, Tversky, reduced LR, full-manifest) in exactly one
+variable -- per-band normalization ([-43.71, -12.894] dB, all five) vs.
+epoch-39's own shared fixed [-40, 10] dB range (confirmed from
+checkpoints/baseline_epoch39/MANIFEST.json's training_configuration)?
+Two more confirmed differences were also flagged before testing:
+`return_nodata_mask=True` (on for every train.py run, off for epoch-39)
+and epoch budget (5-15 epochs tonight vs. 39 for epoch-39, with no
+per-epoch real-IoU trail for the original run to know whether it was
+already discriminating at epoch 5-15 or not).
+
+**Per-epoch loss/val_dice check (metrics.jsonl, no new training)**: not
+uniformly frozen across the five collapsed runs. Tversky was genuinely
+frozen from epoch 1 (loss oscillating within +/-0.0003, val_dice identical
+to 4 decimals by epoch 4) -- a real fixed point, not a slow learner. Focal
+plateaued hard after one real step (epoch 1->2 only). The two DiceBCE-loss
+runs (original + reduced-LR) were still clearly, monotonically drifting
+when stopped -- "not enough epochs yet" was not ruled out for those two by
+the loss scalar alone.
+
+**Mean-predicted-probability-vs-epoch check** (CPU inference diagnostic,
+no new training, only the last `keep_last_n=3` checkpoints available per
+run -- no epoch-1 checkpoint survived pruning for either): original DiceBCE
+(epoch1a_band1_perband) drifted down 0.414->0.398->0.365 (epochs 13-15),
+consistent in direction with slow convergence toward the true prevalence
+but nowhere close to it and starting point unknown. `_scratch_exp01a_lr_reduced`
+drifted the OPPOSITE direction, 0.314->0.351->0.378 (epochs 3-5) -- moving
+AWAY from the true rate. So the "all five are just slower versions of the
+same base-rate collapse" story didn't hold up cleanly even before running
+the isolating test.
+
+**Infra incident (unrelated to the science, but blocked everything for
+~2 hours)**: `_scratch_exp01a_natural_sample` (a from-scratch DiceBCE run
+on a natural-proportion, non-rebalanced 4500-tile sample -- tests whether
+the ablation manifest's rebalancing explains the collapse) crashed with
+`OSError: [WinError 1455] The paging file is too small`. Root cause found
+in `src/detection/train.py`: `evaluate()` defaults to `num_workers=0` (by
+design -- it builds a fresh `DataLoader` every epoch and iterates it
+exactly once, so `persistent_workers=True` on it buys nothing), but
+`train()`'s per-epoch call at the old line 335 was overriding that default
+by forwarding the *train* loader's `num_workers` (6). Every epoch this
+briefly spawned 6 fresh eval workers on top of the 6 already-alive
+persistent train workers -- a 12-process peak, each re-importing torch --
+which is what exhausted the paging file. Fixed by dropping the override
+(eval now always uses its own `num_workers=0` default); also lowered
+`num_workers` 6->4 in the natural_sample/old_norm configs as an extra
+safety margin. 11 orphaned zombie worker processes left over from the
+crash (~2GB RAM) and the crashed run's own un-exited process (~4.7GB
+VRAM still attached per `nvidia-smi`) were confirmed killed via
+`tasklist`/`nvidia-smi` before restarting anything. Verified AC power
+online (`PowerOnline: True`) and sleep/hibernate/lid-close all set to
+never/do-nothing before launching anything unattended again. Chain
+relaunched as a fully detached process (`scripts/_chain_natural_sample_then_old_norm.ps1`,
+verified via `Get-CimInstance Win32_Process` parent-chain to be rooted
+outside the interactive session, so it survives terminal/session closure)
+so natural_sample and the new old-normalization isolation test
+(`configs/_scratch_exp01a_old_norm.yaml`) could run back-to-back
+unattended, gated on natural_sample's actual clean exit code (`&&`), not a
+timer.
+
+**Results, both runs finished cleanly (5 epochs each), real threshold-swept
+metrics against the 386-image val manifest**:
+
+| run | best-threshold oil IoU | pred_positive_fraction (oil tiles) | recall | oil-tile mean pred | no-oil-tile mean pred | correlation(pred, true_frac) |
+|---|---|---|---|---|---|---|
+| epoch-39 baseline | 0.1074 (thr 0.35) | 0.290 | 0.476 | -- | -- | -- |
+| `_scratch_exp01a_natural_sample` (per-band norm, natural-proportion manifest) | 0.0799 (thr 0.075) | 0.566 (thr 0.35) | 0.99+ at low thr | 0.367 | 0.352 | 0.126 |
+| `_scratch_exp01a_old_norm` (ORIGINAL shared [-40,10] norm, ablation manifest) | 0.0798 (thr 0.05) | 0.972 (thr 0.35) | 0.98-0.99 across thr 0.05-0.40 | 0.430 | 0.433 | 0.158 |
+
+Both threshold sweeps show the same flat-IoU/recall-pinned-near-1.0
+signature as the original `trial_tversky` collapse, across nearly the
+entire 0.05-0.40 threshold range -- not just similar, functionally the
+same degenerate solution. `old_norm`'s oil-tile mean prediction (0.430)
+and no-oil-tile mean prediction (0.433) are statistically indistinguishable
+(if anything inverted) -- there is no real oil/water discrimination
+happening, just a uniform elevated output regardless of input, and it is
+WORSE than natural_sample by pred_positive_fraction (97% vs. 57%) despite
+using the exact normalization range epoch-39 succeeded with.
+
+**Direct answer to the question this investigation started from: per-band
+normalization is NOT the cause.** Reverting to epoch-39's own original
+shared [-40, 10] dB range, with every other tonight-specific variable held
+constant (DiceBCE, pos_weight=32.6, lr=0.001, same ablation manifest,
+same 5-epoch budget, same train.py entrypoint), collapsed just as hard as
+every per-band-normalized run tried tonight. The earlier arithmetic
+argument (narrower per-band range -> steeper normalization slope, i.e.
+LESS compression not more, plus better-centered inputs) is now confirmed
+empirically, not just algebraically: normalization was never the
+mechanism.
+
+`old_norm`'s mean-predicted-probability DID drift down across its
+available checkpoints (epoch 2: 0.432 -> epoch 5: 0.404, ~0.01-0.015/epoch),
+same direction as the original epoch-39-lineage DiceBCE run and unlike
+`lr_reduced`'s upward drift -- consistent with LR magnitude (0.001 vs
+0.0001), not normalization, correlating with which direction the collapse
+drifts. At this rate it would take many more epochs than 5 to approach the
+true ~2.25-3% prevalence, let alone real discrimination.
+
+**What's left, by elimination**: normalization (ruled out this session)
+and the ablation-manifest rebalancing (ruled out -- natural_sample, on an
+unrebalanced natural-proportion sample, collapsed identically) are both
+off the table now. The remaining, not-yet-isolated variable common to
+every collapsed run tonight and absent from epoch-39's success is epoch
+budget (5-15 here vs. 39) -- compounded by `return_nodata_mask=True` and
+by `amp`/`channels_last` (both on in every train.py run tonight, unclear
+whether epoch-39's original `scripts/train_detection.py` run used
+anything equivalent). No new training was started to test this -- per
+explicit instruction, stopping here for review.
+
+**configs/exp01a/b/c.yaml untouched. The real ablation comparison run has
+NOT been started.**
+
+## 2026-09-07/08 -- two more hypotheses tested and refuted: output-layer
+bias init, and pos_weight magnitude
+
+No early checkpoints (epoch 5-15) survive from the original epoch-39 run
+to directly test the "long plateau then breakout" idea (checked
+exhaustively -- only the single epoch-39 snapshot exists; the pre-Phase-1
+`scripts/train_detection.py` had no per-epoch archive). The only surviving
+history is `val_dice` numbers hand-logged into LOG.md at the time, and
+that metric is already known structurally unreliable, so it can't answer
+the question either. Two new, directly-testable hypotheses were run
+instead.
+
+**Hypothesis A: bad output-layer initialization (Lin et al. 2017,
+RetinaNet Sec 3.3).** Measured the REAL oil-pixel prevalence over
+`train_manifest_ablation.csv`'s actual training tiles (valid/non-nodata
+pixels only, matching exactly what the loss function sees): 127,290,563 /
+5,536,971,766 pixels -> p=0.02299. Added `output_bias_prior` to
+`build_model()` (`src/detection/model.py`) -- initializes the segmentation
+head's final conv bias to `-log((1-p)/p)` so the model's prediction at
+step 0 sits near the true prevalence instead of near 0.5. **Verified
+correct before training**: bias landed at exactly -3.7494376 (matches the
+formula), survived `.to(device, memory_format=channels_last)` unchanged,
+and a real forward pass on one batch (no training steps) gave mean
+predicted probability 0.051 -- ~10x closer to the true 0.023 than an
+uninitialized model's 0.5 would be (the residual gap from 0.023 exactly is
+expected: only the bias was zeroed, not the final conv's weights, and
+sigmoid's convexity in this very-negative-logit region means
+E[sigmoid(bias+noise)] > sigmoid(bias) by Jensen's inequality for any
+real per-pixel variation -- not a sign the fix failed).
+
+`configs/_scratch_exp01a_biasinit.yaml`: exp01a_band1_perband's exact
+setup (Band 1, per-band norm, DiceBCE, pos_weight=32.6, amp,
+channels_last, ablation manifest, seed=42) plus this one change, 10
+epochs, keep_last_n=10 (no pruning). Mean-predicted-probability trajectory
+(oil vs no-oil tile means, correlation with true oil fraction), diagnosed
+after every checkpoint:
+
+| epoch | mean pred | oil tiles | no-oil tiles | correlation |
+|---|---|---|---|---|
+| init (pre-training) | 0.051 | -- | -- | -- |
+| 1 | 0.379 | 0.389 | 0.377 | 0.111 |
+| 3 | 0.436 | 0.438 | 0.435 | 0.197 |
+| 5 | 0.394 | 0.382 | 0.396 | 0.142 |
+| 10 (final) | 0.473 | 0.480 | 0.472 | 0.170 |
+
+Within ONE epoch the 10x-closer-to-truth starting point was already
+erased (0.051 -> 0.379). By epoch 10 the model reached 0.473 -- its
+highest point yet, essentially the same "predict almost everything
+positive" territory every pos_weight=32.6 run tonight converged to (88%
+of oil-tile pixels predicted positive at threshold 0.35). Correlation
+bounced in the 0.11-0.20 band the entire 10 epochs with no trend --
+**initialization does not matter; the training dynamics pull back to the
+same attractor regardless of starting point.** Hypothesis A refuted.
+
+**Hypothesis B: pos_weight magnitude.** For a trivial "ignore the input,
+always predict constant p" solution, DiceBCE's BCE term alone is
+minimized at `p* = (pi*w) / ((1-pi) + (pi*w))` for true prevalence pi and
+pos_weight w. At w=32.6, pi=0.02299: p*=0.4265 -- matching almost exactly
+where every pos_weight=32.6 run tonight actually settled (old_norm 0.43,
+natural_sample ~0.35-0.57, bias-init's final 0.473). `configs/
+_scratch_exp01a_posweight3.yaml`: identical setup, pos_weight dropped
+32.6 -> 3 (predicted new trivial point p*=0.0659), bias-init kept
+(neutral-to-good, not reverted). Queued to auto-launch the moment
+bias-init exited cleanly (`scripts/_run_posweight3_after_biasinit.ps1`,
+polls the completion log every 30s, gated on exit code 0 -- not a timer),
+so the single 6GB GPU never ran two training jobs at once.
+
+| epoch | mean pred | oil tiles | no-oil tiles | correlation |
+|---|---|---|---|---|
+| 1 | 0.0645 | 0.0639 | 0.0646 | 0.1526 |
+| 3 | 0.0719 | 0.0689 | 0.0724 | 0.1475 |
+| 5 | 0.0932 | 0.0748 | 0.0959 | 0.0997 |
+| 10 (final) | 0.1677 | 0.1171 | 0.1749 | 0.0662 |
+
+Epoch 1 matched the predicted trivial point almost exactly (0.0645 vs
+0.0659), confirming the model really does track this formula. But making
+the trivial solution "cheaper" did not create room for real learning:
+correlation DECLINED monotonically the entire run (0.153 -> 0.148 -> 0.100
+-> 0.066, the lowest of any run tonight), and by epoch 10 oil-tile mean
+prediction (0.117) was persistently LOWER than no-oil-tile mean (0.175) --
+not just non-discriminating, mildly anti-correlated with the real signal.
+**Hypothesis B refuted.**
+
+**Running tally of ruled-out causes for tonight's collapse, each tested
+with a real, verified experiment rather than argued from first
+principles**: per-band normalization (`old_norm`, reverted to epoch-39's
+own [-40,10] range -- collapsed identically), ablation-manifest
+rebalancing (`natural_sample`, natural-proportion sample -- collapsed
+identically), output-layer initialization (`biasinit`, verified-correct
+init 10x closer to truth -- erased within 1 epoch), and pos_weight
+magnitude (`posweight3`, 32.6 -> 3 -- correlation got WORSE, not better).
+Every one of these is a real, mechanistically-motivated hypothesis that
+would plausibly explain a degenerate-constant-output collapse in a
+heavily-imbalanced segmentation setup, and every one was refuted by an
+actual measurement, not assumed to be ruled out.
+
+**What's left, by elimination**: architecture/loss-function-family choice
+itself (DiceBCE specifically, independent of its pos_weight -- Focal and
+Tversky also collapsed earlier tonight, so this isn't purely a DiceBCE
+issue either), and epoch budget (5-15 here vs. 39 for epoch-39, still
+untested directly -- no early epoch-39 checkpoint exists to compare
+against, and no from-scratch long run has been tried this session). No
+new training started beyond what's reported here.
+
+**configs/exp01a/b/c.yaml untouched throughout. The real ablation
+comparison run has NOT been started.**
+
+## 2026-09-08 (follow-up) -- realistic-oil-fraction overfit test: also a
+clean PASS, small-object localization ruled out too
+
+Follow-up to the near-100%-oil overfit test (mean IoU 0.9991): identical
+setup, changing exactly one thing -- selected 14 tiles with REALISTIC oil
+fraction (2.99%-3.01%, essentially an exact match to the real dataset's
+~2.25-3% prevalence) instead of near-solid slicks, to isolate whether the
+model can localize a SMALL oil region inside a mostly-background tile at
+all, independent of full-dataset scale/imbalance-loss weighting/epoch
+budget.
+
+- Loss: 2.006 -> 0.017 over 300 iterations, monotonically decreasing the
+  entire run, never plateaued (hit the iteration cap still improving).
+- Per-tile IoU 0.973-0.997 across all 14 tiles, mean IoU=0.9870, mean
+  Dice=0.9934.
+
+**Clean PASS, same as the near-100%-oil test.** Small-object localization
+is not a structural limitation of this architecture/setup either. Three
+structural explanations are now eliminated by direct measurement: label
+alignment, augmentation/mask corruption, loss wiring (Check 2 above), AND
+small-object localization capacity (this follow-up). What's left is
+squarely the full-dataset training dynamics -- something about optimizing
+over the real ~35,000-tile distribution (mostly background, real
+imbalance, real speckle, shuffling/batching, epoch budget) causes every
+full-scale config tested this session to collapse toward a near-constant
+output, and that failure mode does not reproduce in a tiny-batch
+memorization setting at any oil proportion tried. No new full-scale
+training started.
+
+**configs/exp01a/b/c.yaml untouched throughout. The real ablation
+comparison run has NOT been started.**
+
+## 2026-09-08 -- two zero-ambiguity structural checks, both clean: the
+pipeline itself is not the problem
+
+Paused all further hyperparameter/loss-function experiments (per explicit
+instruction) to run two checks that don't depend on any of the four
+hypotheses already refuted.
+
+**Check 1: architecture diff (code read, no GPU).** `scripts/
+train_detection.py` (epoch-39's original training path) does not build its
+own model -- it imports `build_model` from the exact same `src/detection/
+model.py` and calls it with NO arguments (`model = build_model()`), taking
+every default. Traced that file's full git history (only 2 commits ever
+touched it): the founding commit (`e875c21`, the original pipeline) already
+had `smp.Unet(encoder_name="resnet18", encoder_weights="imagenet",
+in_channels=1, classes=1)` -- the exact version epoch-39 trained with. The
+only later change (`6dfe25e`) exposed `in_channels` as a parameter, still
+defaulting to 1, explicitly documented as behaving identically until
+opted into. Tonight's own `output_bias_prior` addition is an optional
+no-op unless explicitly passed. **Zero architectural difference** between
+epoch-39's original run and every config tested tonight -- same model
+class, backbone, decoder, output layer, activation.
+
+**Check 2: overfit sanity test.** Selected the 12 highest-oil-fraction
+tiles from the ablation manifest's oil-labeled images (90.6%-99.9% oil
+pixels -- large, unambiguous slicks, not edge cases), all augmentation
+off, pos_weight=1, no validation split, trained a fresh model repeatedly
+on this exact same fixed 12-tile batch:
+
+- Loss: 1.101 -> 0.008 over 300 iterations, monotonically decreasing the
+  entire run, never plateaued (hit the iteration cap still improving).
+- Real IoU/Dice on the SAME tiles afterward (threshold=0.5): per-tile IoU
+  0.9978-1.0000, mean IoU=0.9991, mean Dice=0.9995.
+
+**Clean PASS.** The model memorizes an obvious, tiny, correctly-labeled
+batch essentially perfectly -- no structural bug in label alignment,
+mask/augmentation handling, or loss wiring.
+
+**Combined implication**: the pipeline itself is sound. Tonight's
+collapse across six different loss/normalization/init/pos_weight variants
+on the REAL, full-scene, heavily-imbalanced problem is not a plumbing bug
+-- a 12-tile all-oil memorization test can't stress the actual difficulty
+(mostly-background tiles, real boundaries, real speckle) at all. This
+points toward a genuine capacity/optimization-dynamics/epoch-budget
+question on the real problem, not a code defect. Next natural candidates,
+consistent with everything ruled out so far: epoch budget (5-15 tonight
+vs. epoch-39's 39, still untested directly) and/or training data volume --
+not another loss-function or hyperparameter guess. No new full-scale
+training started; awaiting direction per explicit instruction.
+
+**configs/exp01a/b/c.yaml untouched throughout. The real ablation
+comparison run has NOT been started.**
+
+## 2026-09-08 -- curriculum experiment: Phase 1 result reveals the
+mechanism is worse than "dilution"
+
+Structurally different test from anything else tonight: a two-phase
+curriculum, not a static config. Built `data/processed/train_manifest_
+oilheavy.csv` (`scripts/build_oilheavy_manifest.py`) -- the top 4,000
+tiles by TRUE per-pixel oil fraction across the full 34,940-tile dataset
+(6,155 real oil-containing tiles exist in total; selected range 2.0%-
+99.9%, median 7.3% -- every one of these 4,000 tiles contains real oil,
+none of the 82%-background dilution the full/ablation manifests carry).
+
+**Phase 1** (`configs/_scratch_exp01a_curriculum_phase1.yaml`):
+exp01a_band1_perband's exact setup (Band 1, per-band norm, DiceBCE,
+pos_weight=32.6, lr=0.001, amp, channels_last, augmentation ON, real
+batch size/shuffling -- NOT a tiny artificial overfit set) trained on
+this oil-heavy manifest alone, 5 epochs. Goal: let the model establish
+real oil-discriminating features while gradient signal is concentrated,
+before the full distribution can pull it toward the trivial solution.
+
+Diagnostic on Phase 1's final.pt:
+
+```
+mean pred (all val tiles): 0.800
+oil tiles:    0.796
+no-oil tiles: 0.801  -- statistically identical, zero discrimination
+correlation:  0.1428  -- same floor band as every run tonight
+mean fraction of pixels >0.35 threshold: 1.000000 -- every pixel of every tile predicted positive
+```
+
+**Phase 1 did not achieve real discrimination -- it collapsed to a
+DIFFERENT trivial constant.** The same fixed-point formula from the
+pos_weight experiment (`p* = (pi*w)/((1-pi)+(pi*w))`) explains this
+almost exactly: this manifest's actual pixel-level oil prevalence is far
+higher than the natural dataset's (median tile 7.3% oil). Plugging in
+pi=0.10, w=32.6 (unchanged): p*=0.784 -- matching the observed 0.80
+almost exactly.
+
+**This is a sharper, more concerning finding than "dilution destroys
+discrimination"**: it means this loss/architecture combination reliably
+converges to whatever the trivial constant-output solution is for the
+CURRENT batch composition's prevalence, regardless of what that
+composition is. Concentrating gradient signal on oil-heavy tiles didn't
+give the model room to learn real per-pixel features -- it just moved the
+trivial attractor to a different number. Every variant tested this
+session (six hyperparameter/loss/normalization/init configs, now plus
+this curriculum's own Phase 1) has landed exactly on this same formula's
+prediction, never on real discrimination.
+
+**Phase 2** (`configs/_scratch_exp01a_curriculum_phase2.yaml`) auto-
+launched immediately after Phase 1 exited cleanly (`scripts/
+_run_curriculum_phase2_after_phase1.ps1`, same 30s-poll/exit-code-0-gated
+pattern as tonight's other queues) -- warm-starts from Phase 1's exact
+final weights (`resume_from`, model-weights-only per train.py's own
+documented behavior, fresh optimizer for this phase) and continues on the
+FULL 34,940-tile natural-distribution manifest for 10 epochs. Being
+diagnosed after epochs 1/3/5/10, specifically watching whether it drifts
+from 0.80 down toward ~0.43 (the pos_weight=32.6/natural-prevalence
+trivial point) -- which would be a further confirmation of the same
+batch-composition-tracking mechanism, not evidence curriculum ordering
+helps.
+
+**Phase 2 update, same experiment**: diagnosed at epoch 1 -- mean pred
+dropped from Phase 1's 0.800 to 0.341 (oil=0.345, no-oil=0.340,
+correlation=0.1553) within a SINGLE epoch of full-manifest training,
+already overshooting past the natural-prevalence trivial point (~0.43),
+not just approaching it. Confirms the "diluted gradient signal is
+actively destructive, not just slow" reading: whatever Phase 1 had
+established (itself already just a different trivial constant, not real
+discrimination -- see above) was erased almost instantly the moment the
+natural, mostly-background distribution was introduced.
+
+**Phase 2 was intentionally killed** after epoch 2 completed (mid-epoch
+3) -- the key result (the epoch-1 collapse above) was already captured
+and confirmed, and per-epoch wall-clock time had grown to ~70-80 minutes
+(epoch 1: 2237s train-loop-only + eval overhead; epoch 2: 2787s +
+overhead -- the full 6176-tile validation set now runs fully serially,
+`num_workers=0`, per this session's earlier crash fix, which trades the
+worker-spawn-storm crash for a much slower eval pass). At that pace,
+finishing Phase 2's remaining 8 epoch-cycles was estimated at roughly 10
+more hours. Killed cleanly: all 8 processes in the tree (4 DataLoader
+workers, the main training process, its venv launcher stub, the Phase 2
+wrapper script, and the separately-running pos_weight=1-full-scale
+watcher that was queued behind it) confirmed terminated via
+`Get-Process`/`tasklist`, GPU confirmed idle (492MiB/6141MiB, no CUDA
+compute processes in `nvidia-smi`'s process table) immediately after.
+
+**The pos_weight=1 full-scale test remains designed but NOT launched**
+(`configs/_scratch_exp01a_posweight1_fullscale.yaml` exists, queue
+watcher was killed rather than left running) -- per explicit instruction,
+holding this and the eval-speedup fix (a more surgical alternative to
+blanket `num_workers=0` for eval, not yet implemented) for the next
+session/explicit go-ahead.
+
+**Session tally of what's been tested and ruled out tonight**: per-band
+normalization, ablation-manifest rebalancing, output-layer initialization,
+pos_weight magnitude (at tiny-batch scale only), and now curriculum
+ordering (oil-heavy-first training) -- none produced real, retained
+discrimination on the full-scale problem. Two structural checks (model
+architecture identical to epoch-39's own path; tiny-batch memorization at
+both near-100% and realistic ~3% oil fraction both pass cleanly) rule out
+a pipeline bug. What remains untested at real scale: pos_weight=1 (queued,
+not run) and epoch budget beyond ~10.
+
+**configs/exp01a/b/c.yaml untouched throughout. The real ablation
+comparison run has NOT been started.**
+
+## 2026-09-09 -- headline finding: the SAME architecture solves these exact
+tiles standalone (IoU 0.9870) and scores 0.0000 on them after full-scale
+training -- this is a training-dynamics failure, not a data problem
+
+Direct comparison, no new training run: took the pos_weight=1 full-scale
+checkpoint (`_scratch_exp01a_posweight1_fullscale/best.pt`, epoch 9,
+val_dice=0.0192) and ran it -- inference only -- on the SAME realistic-
+oil-fraction tiles (~3% oil, the ones a from-scratch model memorized to
+mean IoU=0.9870 in the 2026-09-08 follow-up entry above). Re-derived the
+tile set from its stated selection rule (train_manifest.csv tiles with
+true oil fraction in [0.0299, 0.0301]) since that test's own script was
+never committed; this found 11 tiles rather than the original 14 (likely
+a scan-order/dedup difference, not a different underlying set -- all 11
+sit in the identical tight band).
+
+**Result: mean IoU = 0.0000, Dice = 0.0000, across all 11 tiles**
+(threshold=0.5) -- not merely worse, exactly zero. `pred_pos_frac=0.0000`
+on every tile: the full-scale-trained model never crosses 0.5 anywhere in
+any of these tiles (max per-tile mean pred prob 0.052 vs. ~3% true oil).
+
+**This settles the question this test was designed to answer.** The
+identical architecture, given these identical tiles in isolation, already
+proved it CAN localize this exact pattern (0.9870). After full-scale
+training over the natural 34,940-tile distribution, that capability is
+gone on the very cases it used to solve. The full dataset is not
+confusing the model with noisy/ambiguous/borderline cases it never
+learned to handle -- something about the full-scale training process
+itself (optimization dynamics interacting with this architecture/loss,
+not label noise or data quality) actively destroys a capability already
+shown to exist. Points investigation at training dynamics/architecture
+interaction, not data curation.
+
+Script: `scripts/_diag_posweight1_fullscale_on_realistic_overfit_tiles.py`
+(read-only/inference-only, kept for reproducibility). No new training
+started.
+
+## 2026-09-09 -- architecture forensics (read-only, no training): decisive
+finding -- unconstrained weight growth causing real fp16 overflow, separate
+from the collapse-to-constant question
+
+Per explicit instruction, paused all training to inspect the architecture
+itself and the epoch-7/8 NaN instability already noted in the pos_weight=1
+full-scale run's log.
+
+**1. Segmentation head's final layers** (`src/detection/model.py` ->
+`smp.Unet` -> `SegmentationHead`, smp 0.5.0 installed): `Conv2d(in=16,
+out=1, kernel_size=3, padding=1)` -> `Identity` (upsampling=1, decoder
+already outputs full resolution) -> `Identity` (`activation=None` is
+never passed, and `Activation(None)` is `nn.Identity`). **No batchnorm, no
+activation, no clamp between the final conv and the raw logit** -- the
+value train.py's `torch.sigmoid(logits)` receives is the bare conv output.
+Nothing here could itself saturate or clip; if it produces
+extreme/non-finite values, that's a symptom of the encoder/decoder path or
+weight magnitude, not this layer.
+
+**2. Encoder downsampling / decoder upsampling path**: `smp`'s
+`ResNetEncoder.forward` returns 6 feature stages for `resnet18` at depth 5:
+input (stride 1) -> `conv1+bn1+relu` (stride 2, 64ch) -> `maxpool+layer1`
+(stride 4, 64ch) -> `layer2` (stride 8, 128ch) -> `layer3` (stride 16,
+256ch) -> `layer4`/bottleneck (stride 32, 512ch). For a 512x512 input tile
+the bottleneck is 16x16 -- confirmed. A ~3%-of-tile, roughly 88x88px oil
+region maps to only ~2.75x2.75 bottleneck pixels at that stage alone, but
+`UnetDecoder` reconstructs via skip connections from ALL five encoder
+stages, not just the bottleneck: the same region is ~44x44px at stride-8
+(64x64 feature map) and ~22x22px at stride-16 -- both comfortably
+representable. This is not a resolution/capacity ceiling, and the
+14(11)-tile standalone-overfit result (IoU 0.9870) already proves it
+empirically: the same architecture localizes this exact tile pattern
+essentially perfectly when trained on it directly, so the bottleneck's
+16x16 compression is not what's failing at full scale.
+
+**3. Decoder config identity between the overfit test and every full-scale
+run**: `src/detection/model.py::build_model()` never exposes
+`encoder_depth`, `decoder_channels`, `decoder_use_norm`, or
+`decoder_attention_type` as parameters -- every caller (the overfit
+scripts and every `configs/_scratch_exp01a_*.yaml` full-scale run alike)
+gets `smp.Unet`'s hardcoded library defaults: `encoder_depth=5`,
+`decoder_channels=(256,128,64,32,16)`, `decoder_use_norm="batchnorm"`
+(batchnorm IS present between decoder convs, just not after the final
+segmentation-head conv -- see #1), `decoder_attention_type=None`. There is
+no code path by which the overfit test and the full-scale runs could have
+used different decoder depth/channels -- confirmed identical by
+construction, not just by inspection of a single run.
+
+**4. The epoch-7/8 NaN, investigated directly** (new script:
+`scripts/_diag_posweight1_fullscale_nan_investigation.py`, loads the saved
+per-epoch checkpoints and replays `evaluate()`'s exact forward pass --
+same val_manifest, same per-band normalization, same fp16 autocast, same
+batch size):
+
+- **Saved weights are finite at every single epoch (1-10) -- this is not
+  weight corruption.** But `max(|weight|)` grows monotonically and
+  essentially unbounded every epoch with NO sign of plateauing: 684 (ep1)
+  -> 3,255 -> 13,511 -> 31,719 -> 48,767 -> 82,756 -> 108,255 (ep7) ->
+  136,419 (ep8) -> 179,298 (ep9) -> 179,365 (ep10). This config has
+  `weight_decay: 0.0` and no gradient clipping anywhere in
+  `src/detection/train.py`'s loop -- nothing bounds weight magnitude at
+  all, and by epoch 9-10 it's reaching ~1.8x10^5, roughly 260x epoch 1's
+  max.
+- **Replaying the exact eval forward pass reproduces the NaN precisely**,
+  and localizes it: at epoch 7, batch 26 (tiles 208-215), exactly ONE tile
+  (global_idx=214, a `Lookalike` no-oil image, window with valid-mask
+  fraction only 0.1499 -- i.e. ~85% nodata) produces `logits=nan` while
+  its 7 batch-mates stay finite. At epoch 8, three tiles from a different
+  Lookalike image, all similarly nodata-heavy (valid fractions 0.45-0.84),
+  go non-finite. Epochs 6 and 9 (despite epoch 9 having even LARGER
+  max-weight than epoch 8) produced zero non-finite values across all 772
+  eval batches in this exact replay.
+- **Reading**: this is a real, separate numerical finding, not an artifact
+  of the replay. Nodata-heavy edge tiles (mostly the ~0.0dB nodata value
+  after normalization/lee-filtering) combined with weight magnitudes in
+  the 10^5 range are enough to occasionally push an activation past fp16's
+  ~65504 ceiling under `autocast`, producing `inf` -> `nan` in the loss on
+  that specific tile. Since it depends on the exact weight values hitting
+  a particular activation path (not just overall magnitude), it doesn't
+  fire on every huge-weight epoch -- consistent with epoch 9 having larger
+  weights than epoch 8 but not triggering it in this replay. **The
+  unconstrained weight growth itself -- not the sporadic NaN, which is
+  just its visible symptom -- is the more concerning result here**: a
+  network whose weights grow by ~260x over 10 epochs with nothing to
+  restrain them is plausibly connected to the collapse-to-constant
+  behavior documented throughout this investigation (very large weights
+  pushing most activations into saturated/flat regions is one standard
+  mechanism for exactly that failure mode), though this session did not
+  test that causal link directly -- flagged for the next session, not
+  concluded here.
+
+**No new training run started -- this was architecture/checkpoint
+forensics only, per explicit instruction.**
+
+## 2026-09-09 -- weight-norm survey across every existing checkpoint:
+the "missing regularization" hypothesis is REFUTED by epoch-39 itself
+
+Follow-up to the epoch-7/8 NaN finding above, per explicit instruction:
+read-only survey (new script `scripts/_diag_weight_norm_survey.py`, loads
+`model_state_dict` only, no model construction, no inference, no
+training) of `max(|weight|)` across every checkpoint that already exists
+on disk -- specifically to test whether epoch-39 (`checkpoints/
+baseline_epoch39/unet_resnet18_epoch39.pt`, the one checkpoint that
+achieved real oil-IoU=0.1074) shows BOUNDED weight growth, which would
+have been a clean, complete explanation: today's runs missing a
+weight_decay/grad-clip that the original run had.
+
+**It does not. The hypothesis is refuted by the data:**
+
+| checkpoint | epoch | max\|weight\| |
+|---|---|---|
+| epoch-39 baseline | 39 | **261,857** |
+| same run, LR-scheduler continuation | 44 | 237,147 |
+| same run, LR-scheduler continuation | 47 | 229,965 |
+| same run, final saved point | ? (>47) | 187,147 |
+| exp01a_band1_perband (pos_weight=32.6, ablation subset) | 13/14/15 | 109,766 / 131,088 / 118,737 |
+| trial_oversample (pos_weight=32.6, earlier trial) | 10 | 197,510 |
+| trial_tversky | 9 / final(10) | 39,252 / 17,025 |
+| **pos_weight=1 full-scale (tonight, the collapsed run)** | 9/10 | **179,298 / 179,365** |
+| pos_weight=3 full-scale-diagnostic | 10 | 37,828 |
+| biasinit / curriculum / focal / fullmanifest / lr_reduced / natural_sample / old_norm (5-10 epoch scratch tests) | varies | 1,700-41,600 (same explosive-early-growth shape, just fewer epochs run) |
+
+**Epoch-39 -- the ONE checkpoint that actually produced real
+discrimination -- shows a max weight (261,857) LARGER than every single
+epoch of tonight's failed pos_weight=1 run (peak 179,365), and its
+LR-scheduler continuation stays in the same ~2x10^5 range through at
+least epoch 47.** Unbounded/extreme weight growth is not something that
+went wrong only in tonight's collapsed runs -- it's present, at equal or
+greater magnitude, in the run that worked.
+
+**Confirmed no config regression, either**: `scripts/train_detection.py`
+(the actual script that trained epoch-39) constructs its optimizer as
+`torch.optim.Adam(model.parameters(), lr=1e-3)` -- no `weight_decay`
+argument at all (silently defaults to PyTorch's own 0.0), and no gradient
+clipping exists anywhere in that script or in `src/detection/train.py`'s
+loop. This is IDENTICAL to every config used tonight
+(`weight_decay: 0.0` in every `configs/_scratch_exp01a_*.yaml`, same
+absence of grad clipping in the shared `train()` function both old and
+new scripts call). Nothing was dropped between the original run and
+tonight's -- the setup was always unregularized this way.
+
+**Conclusion: unconstrained Adam weight growth under this loss/
+architecture combination is a real, universal property of this training
+setup (present in every run surveyed, successful and collapsed alike),
+not a distinguishing cause of tonight's specific collapse-to-constant
+failure.** It remains a legitimate concern in its own right (the fp16
+overflow it caused at epochs 7-8 is real), but it does NOT explain why
+epoch-39 discriminates and pos_weight=1-full-scale doesn't -- something
+else differs between those two runs. Caveat: exp01a_band1_perband trains
+on the ablation SUBSET manifest, not the full 34,940-tile one, so its
+epoch count isn't step-matched against epoch-39's full-manifest epochs;
+this doesn't affect the core refutation (epoch-39 vs. pos_weight=1, both
+full-manifest, directly comparable) but is noted for completeness. What
+actually differs -- epoch budget (39 vs 10), the pre-LR-scheduler-pivot
+training regime, or something else entirely -- remains open.
+
+**No new training run started.**
