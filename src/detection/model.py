@@ -13,11 +13,14 @@ worse fit for a 6GB budget than U-Net's single skip-connection path for the
 same encoder.
 """
 
+import math
+
 import segmentation_models_pytorch as smp
 import torch.nn as nn
 
 
-def build_model(encoder_name: str = "resnet18", encoder_weights: str | None = "imagenet", in_channels: int = 1) -> nn.Module:
+def build_model(encoder_name: str = "resnet18", encoder_weights: str | None = "imagenet", in_channels: int = 1,
+                 output_bias_prior: float | None = None) -> nn.Module:
     """Binary segmentation U-Net, classes=1 (oil vs. not-oil).
 
     in_channels defaults to 1 (single-band SAR) to match the production
@@ -30,10 +33,23 @@ def build_model(encoder_name: str = "resnet18", encoder_weights: str | None = "i
     supply a second channel. smp adapts its first conv layer for
     in_channels != 3 automatically (still uses ImageNet-pretrained weights
     for the rest of the encoder).
+
+    output_bias_prior: if given, initializes the segmentation head's final
+    conv bias to b = -log((1-p)/p) for p=output_bias_prior (Lin et al. 2017,
+    RetinaNet Sec 3.3), so the model's prediction at step 0 already sits
+    near the true class prevalence instead of near sigmoid(0)=0.5. Default
+    None leaves smp's own default bias init (0) untouched -- no effect on
+    any existing caller.
     """
-    return smp.Unet(
+    model = smp.Unet(
         encoder_name=encoder_name,
         encoder_weights=encoder_weights,
         in_channels=in_channels,
         classes=1,
     )
+    if output_bias_prior is not None:
+        p = output_bias_prior
+        bias_value = -math.log((1 - p) / p)
+        final_conv = model.segmentation_head[0]
+        nn.init.constant_(final_conv.bias, bias_value)
+    return model

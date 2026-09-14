@@ -242,7 +242,7 @@ def main() -> None:
         raise ValueError(f"unknown sampling_strategy: {sampling_strategy!r}")
 
     loss_fn = build_loss(config)
-    model = build_model(in_channels=config.get("in_channels", 1))
+    model = build_model(in_channels=config.get("in_channels", 1), output_bias_prior=config.get("output_bias_prior"))
 
     scheduler_cfg = config.get("scheduler", "none")
     use_lr_scheduler = scheduler_cfg not in (None, "none")
@@ -294,6 +294,7 @@ def main() -> None:
         best_checkpoint_path=output_dir / "best.pt",
         checkpoint_path=output_dir / "final.pt",
         num_workers=config.get("num_workers", 6),
+        eval_num_workers=config.get("eval_num_workers", 2),
         sampler=sampler,
         use_lr_scheduler=use_lr_scheduler,
         lr_monitor=sched_params.get("monitor", "val_loss"),

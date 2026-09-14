@@ -124,9 +124,16 @@ def evaluate(model: torch.nn.Module, dataset, loss_fn: torch.nn.Module, device: 
     channels_last: converts the model and each image batch to
     torch.channels_last memory format (a real layout change some conv
     workloads run faster in on modern GPUs) -- default False, no effect on
-    any existing caller."""
+    any existing caller.
+
+    persistent_workers is always False here (unlike the train loader): this
+    loader is rebuilt from scratch every epoch and iterated exactly once, so
+    there is nothing for persistence to keep alive -- workers are spawned,
+    used for one pass, and torn down before returning, same as train's
+    persistent workers are still alive."""
     model.eval()
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers,
+                         persistent_workers=False)
     total_loss, total_dice, n_batches = 0.0, 0.0, 0
     use_amp = _resolve_amp(amp, device)
 
@@ -173,6 +180,7 @@ def train(
     amp: bool | None = None,
     channels_last: bool = False,
     on_epoch_end: Callable[[EpochStats], None] | None = None,
+    eval_num_workers: int = 2,
 ) -> TrainResult:
     """
     on_epoch_end, if given, is called with that epoch's EpochStats right
@@ -225,6 +233,18 @@ def train(
     construction), which pos_weight cannot address since it only
     reweights pixels within a tile that already has some oil.
 
+    eval_num_workers (default 2, independent of `num_workers` which is the
+    train loader's setting): workers for evaluate()'s own DataLoader, which
+    runs once per epoch while the train loader's `num_workers` persistent
+    workers are still alive in the background. A small, separate worker
+    count keeps eval from being fully serial (num_workers=0, safe but slow
+    -- see LOG.md's 2026-09-08 curriculum entry, where eval alone grew to
+    ~35-45 min/epoch this way) without recreating the concurrent-process
+    spike (train's persistent workers + eval's own, forwarded 1:1) that
+    caused the 2026-09-07 paging-file-exhaustion crash. eval's loader also
+    always uses persistent_workers=False (see evaluate()'s docstring) since
+    it's rebuilt fresh every epoch and iterated exactly once.
+
     save_every_epoch_dir/keep_last_n/metrics_jsonl_path/save_rng_state
     (Phase 1.6/1.7, all default off so scripts/train_detection.py's exact
     prior behavior is unchanged): save_every_epoch_dir writes a full
@@ -245,7 +265,8 @@ def train(
     else:
         model.to(device)
     model.train()
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=(sampler is None), sampler=sampler, num_workers=num_workers)
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=(sampler is None), sampler=sampler, num_workers=num_workers,
+                         persistent_workers=(num_workers > 0))
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
     use_amp = _resolve_amp(amp, device)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
@@ -330,8 +351,19 @@ def train(
 
         val_loss, val_dice = (None, None)
         if val_dataset is not None:
-            val_loss, val_dice = evaluate(model, val_dataset, loss_fn, device, batch_size=batch_size, num_workers=num_workers,
-                                           amp=amp, channels_last=channels_last)
+            # eval_num_workers, NOT the train loader's num_workers: forwarding
+            # the train num_workers here meant every epoch spawned that many
+            # fresh eval workers on top of the already-alive persistent train
+            # workers, peaking at 2x num_workers concurrent processes right at
+            # eval time -- the actual mechanism behind the 2026-09-07
+            # paging-file-exhaustion crash (train.py --config
+            # _scratch_exp01a_natural_sample.yaml). A separate, smaller
+            # eval_num_workers (default 2) still parallelizes eval -- avoiding
+            # the fully-serial num_workers=0 fallback that grew eval to
+            # ~35-45 min/epoch on the full validation set -- without adding
+            # back that many concurrent processes.
+            val_loss, val_dice = evaluate(model, val_dataset, loss_fn, device, batch_size=batch_size,
+                                           num_workers=eval_num_workers, amp=amp, channels_last=channels_last)
             if scheduler is not None:
                 lr_before = optimizer.param_groups[0]["lr"]
                 scheduler.step(val_dice if lr_monitor == "val_dice" else val_loss)
