@@ -1,0 +1,29 @@
+device: cuda
+GPU: NVIDIA GeForce RTX 4050 Laptop GPU
+wrote D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\run_manifest.json
+train tiles: 34940, val tiles: 6176, channels=(1,), normalization=fixed_range [(-43.71, -12.894)]
+--max-epochs-override 1: capping this run at 1 epoch(s) (config says epochs: 10) -- timing/smoke purposes only, checkpoints written here are not a real training result.
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 1/1  loss=1.0662  time=2258.6s  peak_vram=3130MB  val_loss=1.0563  val_dice=0.0161  lr=1.00e-03
+
+REMINDER: disable sleep/hibernate on this machine for the duration of this run -- measured 2259s for epoch 1/1, so the remaining 0 epoch(s) is an estimated 0.00h to completion (rough estimate from one epoch; later epochs may differ).
+
+  new best val_dice=0.0161 at epoch 1 -> saved to D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\best.pt
+saved final-epoch checkpoint to D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\final.pt
+
+best val_dice=0.0161 at epoch 1 (raw val_dice -- see docs/metric_audit.md before trusting this number; run scripts/evaluate.py + scripts/sweep_threshold.py against D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\best.pt for the real metric)
+
+=== TIMING REPORT (--max-epochs-override 1, 2184 steps/epoch at batch_size=16) ===
+  epoch 1: wall-clock=2258.6s  steps/sec=0.967  peak_vram=3130MB  est. total @25 epochs=15.68h  @60 epochs=37.64h
+  NOTE: estimates assume every epoch takes the same time as measured here -- the first epoch(s) can include one-time overhead (CUDA context/cuDNN autotune warmup, filesystem cache misses on first read of each source image) that later epochs won't pay, so this is a rough estimate, not a guarantee. Run more than 1 epoch here if that matters.

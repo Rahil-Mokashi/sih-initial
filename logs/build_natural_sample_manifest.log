@@ -1,0 +1,20 @@
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+scanning 2184 training images from D:\sih26143-oil-spill-attribution\data\processed\train_manifest.csv for real per-tile oil presence (tile_size=512, non-overlapping -- same grid ZenodoTileDataset builds)
+  ...200/2184 images scanned
+  ...400/2184 images scanned
+  ...600/2184 images scanned
+  ...800/2184 images scanned
+  ...1000/2184 images scanned
+  ...1200/2184 images scanned
+  ...1400/2184 images scanned
+  ...1600/2184 images scanned
+  ...1800/2184 images scanned
+  ...2000/2184 images scanned
+
+full population: 34940 tiles, 6155 oil-containing (17.62%)
+
+=== D:\sih26143-oil-spill-attribution\data\processed\train_manifest_natural_sample.csv ===
+sampled 4500 tiles (12.88% of the full 34940-tile training set), uniformly at random (seed=42), NOT rebalanced
+sample oil-tile fraction: 17.53% (789/4500) vs full population: 17.62% (6155/34940)
+wrote D:\sih26143-oil-spill-attribution\data\processed\train_manifest_natural_sample.csv

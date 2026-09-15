@@ -1,0 +1,13 @@
+device: cuda
+GPU: NVIDIA GeForce RTX 4050 Laptop GPU
+wrote D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_epoch39_replica\run_manifest.json
+train tiles: 34940, val tiles: 6176, channels=(1,), normalization=fixed_range [(-40.0, 10.0)]
+epoch 1/35  loss=1.8348  time=2404.2s  peak_vram=3130MB  val_loss=1.8127  val_dice=0.0304  lr=1.00e-03
+
+REMINDER: disable sleep/hibernate on this machine for the duration of this run -- measured 2404s for epoch 1/35, so the remaining 34 epoch(s) is an estimated 22.71h to completion (rough estimate from one epoch; later epochs may differ).
+
+  new best val_dice=0.0304 at epoch 1 -> saved to D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_epoch39_replica\best.pt
+epoch 2/35  loss=1.8216  time=2186.5s  peak_vram=3130MB  val_loss=1.8226  val_dice=0.0300  lr=1.00e-03
+epoch 3/35  loss=1.8259  time=2207.8s  peak_vram=3130MB  val_loss=1.8173  val_dice=0.0303  lr=1.00e-03
+epoch 4/35  loss=1.8222  time=2284.9s  peak_vram=3130MB  val_loss=1.8193  val_dice=0.0302  lr=1.00e-03
+epoch 5/35  loss=1.8207  time=2253.4s  peak_vram=3130MB  val_loss=1.8168  val_dice=0.0300  lr=1.00e-03

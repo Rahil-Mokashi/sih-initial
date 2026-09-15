@@ -1,0 +1,54 @@
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+device: cuda
+val tiles: 6176
+
+=== step 1: are saved weights finite at each epoch checkpoint? ===
+  epoch 1: weights_finite=True  max_abs_weight=684.3386  recorded val_loss=None val_dice=None
+  epoch 2: weights_finite=True  max_abs_weight=3255.1797  recorded val_loss=None val_dice=None
+  epoch 3: weights_finite=True  max_abs_weight=13511.0508  recorded val_loss=None val_dice=None
+  epoch 4: weights_finite=True  max_abs_weight=31719.1992  recorded val_loss=None val_dice=None
+  epoch 5: weights_finite=True  max_abs_weight=48766.9453  recorded val_loss=None val_dice=None
+  epoch 6: weights_finite=True  max_abs_weight=82755.5547  recorded val_loss=None val_dice=None
+  epoch 7: weights_finite=True  max_abs_weight=108254.8672  recorded val_loss=None val_dice=None
+  epoch 8: weights_finite=True  max_abs_weight=136418.7344  recorded val_loss=None val_dice=None
+  epoch 9: weights_finite=True  max_abs_weight=179298.1562  recorded val_loss=None val_dice=None
+  epoch 10: weights_finite=True  max_abs_weight=179365.5000  recorded val_loss=None val_dice=None
+
+=== step 2: replay evaluate()'s exact forward pass for epochs 6, 7, 8, 9 ===
+
+--- epoch 6 checkpoint ---
+  batch 0: OK (logits min/max -8.852/-2.984)
+  batch 200: OK (logits min/max -4.891/-0.165)
+  batch 400: OK (logits min/max -5.445/-2.891)
+  batch 600: OK (logits min/max -8.133/-0.499)
+  epoch 6: no non-finite value found across all 772 eval batches (cannot reproduce the recorded NaN with this exact replay)
+
+--- epoch 7 checkpoint ---
+  batch 0: OK (logits min/max -10.898/-3.215)
+  FIRST NON-FINITE at batch 26 (tiles 208..215):
+    logits_finite=False  loss_finite=False (loss=nan)  dice_finite=False (dice=nan)
+    logits min/max: nan / nan
+    input image min/max/mean per tile in batch: [(0.0, 0.4269, 0.1871), (0.0, 0.4332, 0.182), (0.0, 0.4119, 0.1825), (0.0, 1.0, 0.1922), (0.0, 1.0, 0.4885), (0.0, 1.0, 0.6204), (0.0, 1.0, 0.7629), (0.0, 1.0, 0.8778)]
+    valid-mask mean per tile in batch (fraction of pixels valid): [1.0, 1.0, 1.0, 0.9999, 0.6201, 0.4557, 0.2737, 0.1499]
+    per-tile logits finite: [True, True, True, True, True, True, False, True]
+    -> offending tile global_idx=214: image=D:\sih26143-oil-spill-attribution\data\raw\zenodo_sar_oil_spill_part2\images_extracted\Lookalike\00338.tif window=(y=512, x=1024)
+
+--- epoch 8 checkpoint ---
+  batch 0: OK (logits min/max -9.859/-3.193)
+  FIRST NON-FINITE at batch 119 (tiles 952..959):
+    logits_finite=False  loss_finite=False (loss=nan)  dice_finite=False (dice=nan)
+    logits min/max: nan / nan
+    input image min/max/mean per tile in batch: [(0.0, 1.0, 0.2343), (0.0, 1.0, 0.2547), (0.0, 0.5644, 0.288), (0.0, 0.5376, 0.2796), (0.0, 1.0, 0.6121), (0.0, 1.0, 0.533), (0.0, 1.0, 0.4405), (0.0, 1.0, 0.3421)]
+    valid-mask mean per tile in batch (fraction of pixels valid): [0.9782, 0.9988, 1.0, 1.0, 0.451, 0.5592, 0.7147, 0.8401]
+    per-tile logits finite: [True, True, True, True, True, False, False, False]
+    -> offending tile global_idx=957: image=D:\sih26143-oil-spill-attribution\data\raw\zenodo_sar_oil_spill_part2\images_extracted\Lookalike\00677.tif window=(y=1536, x=512)
+    -> offending tile global_idx=958: image=D:\sih26143-oil-spill-attribution\data\raw\zenodo_sar_oil_spill_part2\images_extracted\Lookalike\00677.tif window=(y=1536, x=1024)
+    -> offending tile global_idx=959: image=D:\sih26143-oil-spill-attribution\data\raw\zenodo_sar_oil_spill_part2\images_extracted\Lookalike\00677.tif window=(y=1536, x=1536)
+
+--- epoch 9 checkpoint ---
+  batch 0: OK (logits min/max -9.312/-2.762)
+  batch 200: OK (logits min/max -3.908/-0.199)
+  batch 400: OK (logits min/max -4.754/-2.678)
+  batch 600: OK (logits min/max -8.000/-0.199)
+  epoch 9: no non-finite value found across all 772 eval batches (cannot reproduce the recorded NaN with this exact replay)

@@ -1,0 +1,4 @@
+[2026-09-07T18:48:12.3135817+05:30] waiting for biasinit run to exit cleanly...
+[2026-09-07T22:02:15.6565215+05:30] biasinit exited with code 0
+[2026-09-07T22:02:15.6585234+05:30] launching posweight3 run
+[2026-09-08T03:09:12.3875865+05:30] posweight3 run exited with code 0

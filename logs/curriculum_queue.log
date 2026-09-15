@@ -1,0 +1,5 @@
+[2026-09-08T09:45:33.3474132+05:30] curriculum phase1 started
+[2026-09-08T09:45:35.4431797+05:30] phase2 watcher waiting for phase1 to exit cleanly...
+[2026-09-08T10:40:34.2063813+05:30] phase1 exited with code 0
+[2026-09-08T10:40:36.5073492+05:30] phase1 exited with code 0 (seen by phase2 watcher)
+[2026-09-08T10:40:36.5103534+05:30] launching curriculum phase2

@@ -1,0 +1,47 @@
+
+=== STEP 0: setup ===
+scene zip: S1B_IW_GRDH_1SDV_20200729T013754_20200729T013819_022679_02B0C2_1557_COG.SAFE.zip (975 MB)
+checkpoint: D:\sih26143-oil-spill-attribution\checkpoints\baseline_epoch39\unet_resnet18_epoch39.pt (baseline_epoch39 -- placeholder, epoch39_replica excluded, still training)
+device: cpu (torch.set_num_threads=4; CUDA never touched)
+
+=== STEP 1: load model + calibration LUT ===
+model loaded ok
+calibration LUT parsed: 27 lines x 639 pixels
+
+=== STEP 2: open scene raster, check georeferencing ===
+raster: 25514x16854, dtype=uint16, crs=None
+src.transform.is_identity: True (real GRD products carry no direct geotransform -- see live/georeference.py's module docstring)
+GCPs: 210 points, gcp_crs=EPSG:4326
+scene transform (from get_scene_transform): |-0.00,-0.00, 59.26|
+| 0.00,-0.00,-19.33|
+| 0.00, 0.00, 1.00|
+tiling: 49 x 32 = 1568 non-overlapping 512px tiles (partial edge tiles dropped, matching src/detection/preprocess.py's tile_image)
+--max-tiles=5: validation run, only processing the first 5/1568 tiles
+
+=== STEP 3: run calibration + detection inference on 5 tiles (CPU) ===
+
+done: 1568 tiles in 2s, 0 tile errors, 1 tiles with >0 pixels above threshold 0.35
+
+=== STEP 4: georeference: already done inline per-tile above -- summarize ===
+top candidate tiles by positive-pixel count:
+  tile(0, 0) n_pos_px=90694 max_prob=1.000 lon=[59.23274,59.26214] lat=[-19.37383,-19.32408]
+
+=== STEP 5: package into CASES-dict format ===
+CASES['live-e2e-0001'] = {
+  'detection_time': '2020-07-29T01:38:06.841000+00:00',
+  'obj_lon_range': (np.float64(59.232736989785025), np.float64(59.262141594714166)),
+  'obj_lat_range': (np.float64(-19.373830397895603), np.float64(-19.324080698055237)),
+  'geo_context': 'live-pipeline full-scene e2e test -- union bbox of all above-threshold tiles, S1B_IW_GRDH_1SDV_20200729T013754_20200729T013819_022679_02B0C2_1557_COG.SAFE',
+}
+format check: this is EXACTLY the 3 required keys export_drift_dashboard_data.py's CASES[case_id] entries carry (detection_time / obj_lon_range / obj_lat_range), plus the optional geo_context -- no adaptation needed at this boundary now that get_scene_transform's GCP fallback is applied.
+
+=== STEP 6: feed into EXISTING, unmodified drift (advect.py) + GFW attribution (score_vessels.py) code ===
+running ERA5...
+  WARNING: ERA5 failed (OSError: [Errno -90] NetCDF: file not found: 'https://tds.hycom.org/thredds/dodsC/datasets/GLBy0.08/expt_93.0/data/hindcasts/2020/hycom_GLBy0.08_930_2020072712_t021_sur.nc') -- skipping, map will be built without it.
+running NCEP/NCAR...
+  WARNING: NCEP/NCAR failed (OSError: [Errno -90] NetCDF: file not found: 'https://tds.hycom.org/thredds/dodsC/datasets/GLBy0.08/expt_93.0/data/hindcasts/2020/hycom_GLBy0.08_930_2020072712_t021_sur.nc') -- skipping, map will be built without it.
+drift run_case() ok (149.9s), wrote D:\sih26143-oil-spill-attribution\data\processed\dashboard\drift_livee2e0001.json
+sources that succeeded: []
+  no wind source succeeded -- cannot run attribution (score_vessels.py reads a drift_{case}.json produced by a successful run_case(), which this isn't).
+
+=== FULL-SCENE E2E TEST COMPLETE ===

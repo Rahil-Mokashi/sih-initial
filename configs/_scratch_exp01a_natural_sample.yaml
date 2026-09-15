@@ -1,0 +1,94 @@
+# SCRATCH, throwaway config -- not one of the three real exp01 arms.
+#
+# Faster variant of _scratch_exp01a_fullmanifest.yaml (killed after 2.5+
+# hours without finishing epoch 1 -- see LOG.md): tests the SAME
+# hypothesis (does the ablation subset's deliberate rebalancing, not the
+# loss function, explain the prediction collapse) on a random
+# NATURAL-PROPORTION sample of ~4,500 tiles instead of the full
+# 34,940-tile manifest, so a same-session answer is possible. Identical
+# setup to exp01a_band1_perband.yaml otherwise (Band 1, its own per-band
+# normalization, DiceBCE + pos_weight=32.6, amp, channels_last, seed=42).
+#
+# train_manifest points at data/processed/train_manifest_natural_sample.csv
+# (scripts/build_natural_sample_manifest.py, seed=42, uniform random
+# sample, NOT rebalanced like train_manifest_ablation.csv -- preserves the
+# real ~17.6% oil-tile fraction by construction). val_manifest unchanged
+# (full 386-image set) so results stay directly comparable to baseline.
+#
+# 5 epochs only (diagnostic, not a full comparative run) -- fresh start
+# (resume_from: null, untrained scratch output_dir).
+#
+# allow_dirty: true -- same dirty working tree as the other scratch runs
+# this session.
+#
+# num_workers dropped 6 -> 4 after the first attempt at this run crashed
+# with a Windows paging-file-exhaustion OSError while spawning epoch-1's
+# eval workers (train.py's evaluate() was being forwarded the train
+# loader's num_workers instead of its own num_workers=0 default, so every
+# epoch briefly ran num_workers persistent train workers + num_workers
+# fresh eval workers concurrently -- fixed in src/detection/train.py, but
+# keeping num_workers lower here too as a safety margin since tonight's
+# machine is closer to a memory ceiling than expected.
+
+experiment_name: scratch_exp01a_natural_sample
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+pos_weight: 32.6
+
+loss: dicebce
+loss_parameters:
+  dice_weight: 1.0
+  bce_weight: 1.0
+
+optimizer: adam
+learning_rate: 0.001
+weight_decay: 0.0
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 4  # was 6; lowered as a safety margin (see header note)
+epochs: 5  # fast diagnostic only, mirrors the other exp01a scratch tests
+keep_last_n: 3
+
+amp: true
+channels_last: true
+
+seed: 42
+deterministic: false
+
+resume_from: null
+output_dir: data/processed/checkpoints/_scratch_exp01a_natural_sample
+
+allow_dirty: true
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  mode: fixed_range
+  fixed_range:
+    - [-43.710, -12.894]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  # THE variable under test: a natural-proportion RANDOM sample (not
+  # rebalanced) of the full manifest -- everything else identical to
+  # exp01a_band1_perband.yaml.
+  train_manifest: data/processed/train_manifest_natural_sample.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15

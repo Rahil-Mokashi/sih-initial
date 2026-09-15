@@ -1,0 +1,25 @@
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+device: cuda
+scanning 34940 tiles in the full manifest for oil fraction in [0.0299, 0.0301] ...
+found 11 tiles matching the realistic-fraction band (LOG.md's original test used 14 -- DOES NOT MATCH, see note above)
+loading checkpoint: D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\best.pt
+checkpoint epoch=9 val_loss=1.0748888803887244 val_dice=0.019184190528998103
+mask oil-pixel fraction per tile: [0.03007, 0.03002, 0.02994, 0.03008, 0.03, 0.02999, 0.03005, 0.03, 0.02998, 0.02999, 0.02999]
+
+=== per-tile metrics on these 11 realistic-fraction tiles, full-scale pos_weight=1 checkpoint, threshold=0.5 ===
+  tile 0: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0301 mean_pred_prob=0.01314
+  tile 1: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0300 mean_pred_prob=0.01495
+  tile 2: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0299 mean_pred_prob=0.02755
+  tile 3: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0301 mean_pred_prob=0.01341
+  tile 4: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0300 mean_pred_prob=0.02500
+  tile 5: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0300 mean_pred_prob=0.05194
+  tile 6: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0301 mean_pred_prob=0.02202
+  tile 7: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0300 mean_pred_prob=0.01666
+  tile 8: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0300 mean_pred_prob=0.01729
+  tile 9: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0300 mean_pred_prob=0.01526
+  tile 10: IoU=0.0000 Dice=0.0000 Precision=0.0000 Recall=0.0000 pred_pos_frac=0.0000 gt_pos_frac=0.0300 mean_pred_prob=0.02741
+
+mean IoU=0.0000  mean Dice=0.0000  mean pred prob=0.02224  (on the 11 realistic-fraction tiles; standalone-overfit mean IoU was 0.9870)
+
+VERDICT: NEAR-ZERO (training-dynamics problem, capability destroyed)

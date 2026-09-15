@@ -1,0 +1,17 @@
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+loaded data\processed\checkpoints\_scratch_exp01a_epoch39_replica\epochs\epoch_0005.pt: epoch=5 val_loss=None val_dice=None
+sampling 15 oil-labeled + 10 non-oil-labeled val images (full 512x512 tile grid each)
+400 tiles total
+
+=== overall predicted-probability stats across 391 tiles ===
+mean predicted prob (per-tile mean, averaged): 0.319199
+
+=== tiles WITH real oil pixels (49 tiles) ===
+mean predicted prob: 0.314899  (true oil-pixel frac mean: 0.025799)
+correlation(pred_mean, true_frac): 0.1604
+
+=== tiles with ZERO real oil pixels (342 tiles) ===
+mean predicted prob: 0.319815
+
+SUMMARY epoch=5 val_loss=None val_dice=None mean_pred_oil=0.314899 mean_pred_nooil=0.319815 correlation=0.1604

@@ -1,0 +1,105 @@
+# SCRATCH, throwaway config -- not one of the three real exp01 arms.
+#
+# Replicates scripts/train_detection.py's actual epoch-39 recipe as
+# closely as possible inside today's config-driven train.py, per
+# checkpoints/baseline_epoch39/MANIFEST.json's "training_configuration"
+# (reconstructed from that script + LOG.md, not guessed):
+#   - normalization: the OLD single shared range normalize_db_fixed used,
+#     [-40, 10] dB -- NOT the per-band [-43.71, -12.894] range this
+#     session's other runs switched to after Gate C's audit.
+#   - pos_weight: 32.6 (empirical, from the real ~2.98% oil-pixel mean)
+#   - Adam, lr=1e-3, weight_decay=0.0 (scripts/train_detection.py calls
+#     torch.optim.Adam(model.parameters(), lr=1e-3) with no weight_decay
+#     arg -- confirmed by direct grep, see LOG.md's 2026-09-09 weight-norm
+#     survey entry)
+#   - no gradient clipping (none exists anywhere in src/detection/train.py
+#     either then or now)
+#   - full natural-distribution manifest (34,940 tiles, same
+#     VAL_FRACTION=0.15/SPLIT_SEED=0 split as the original)
+#   - real augmentation (flips, 90-degree rotations, dB-space speckle
+#     jitter std=0.5, applied pre-normalization) -- matches the original
+#   - no LR scheduler (epoch-39 predates the 2026-08-27 scheduler pivot)
+#   - no oil-tile oversampling (sampling_strategy: none, matches original)
+#   - AMP on (train()'s amp=None default is "AMP iff cuda", which is what
+#     the original script got automatically on this same GPU)
+#
+# Deliberate, noted deviations from the literal original (infra/tooling,
+# not recipe):
+#   - num_workers: 4, not the original's 6 -- this session's own established
+#     safety margin after the 2026-09-07 paging-file-exhaustion crash;
+#     unrelated to the loss landscape.
+#   - channels_last: true -- a pure memory-layout speed optimization added
+#     after epoch-39 was trained, mathematically equivalent, no expected
+#     effect on the training trajectory.
+#   - seed: 42, explicit -- the original had NO seed set anywhere (see
+#     MANIFEST.json: "no global torch.manual_seed / np.random.seed /
+#     random.seed call exists"), so it was never bit-reproducible and that
+#     exact seed (if any exists) cannot be recovered. Setting one here is
+#     for THIS run's own resumability across a ~20-26h wall-clock run, not
+#     an attempt to match the original's randomness.
+#   - keep_last_n: 35 -- every epoch kept (original overwrote a single
+#     "latest" checkpoint each epoch; this session wants the full per-epoch
+#     trajectory for diagnostics after epochs 5/10/15/20/25/30).
+#
+# allow_dirty: true -- same dirty working tree as every other scratch run
+# this session.
+
+experiment_name: scratch_exp01a_epoch39_replica
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+pos_weight: 32.6
+
+loss: dicebce
+loss_parameters:
+  dice_weight: 1.0
+  bce_weight: 1.0
+
+optimizer: adam
+learning_rate: 0.001
+weight_decay: 0.0
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 4
+epochs: 35
+keep_last_n: 35
+
+amp: true
+channels_last: true
+
+seed: 42
+deterministic: false
+
+resume_from: null
+output_dir: data/processed/checkpoints/_scratch_exp01a_epoch39_replica
+
+allow_dirty: true
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  mode: fixed_range
+  fixed_range:
+    - [-40.0, 10.0]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  train_manifest: data/processed/train_manifest.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15

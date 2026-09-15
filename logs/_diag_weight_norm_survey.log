@@ -1,0 +1,111 @@
+=== epoch-39 baseline (the checkpoint that achieved real oil-IoU=0.1074) ===
+  unet_resnet18_epoch39.pt: epoch=39  max_abs_weight=261857.0312  finite=True  val_loss=?  val_dice=?
+  latest_unet_resnet18_epoch39_backup.pt: epoch=39  max_abs_weight=261857.0312  finite=True  val_loss=?  val_dice=?
+
+=== later points on the SAME original run (post-epoch-39 continuation, if present) ===
+  _epoch45_check_best.pt: epoch=44  max_abs_weight=237147.2500  finite=True  val_loss=1.7826853094940975  val_dice=0.023793607795794394
+  latest_unet_resnet18.pt: epoch=47  max_abs_weight=229965.2812  finite=True  val_loss=?  val_dice=?
+  best_unet_resnet18.pt: epoch=44  max_abs_weight=237147.2500  finite=True  val_loss=1.7826853094940975  val_dice=0.023793607795794394
+  final_unet_resnet18.pt: epoch=?  max_abs_weight=187147.0156  finite=True  val_loss=?  val_dice=?
+
+=== exp01a_band1_perband (pos_weight=32.6, tonight's real ablation arm, 15 epochs, keep_last_n=3) ===
+  epoch_0013.pt: epoch=13  max_abs_weight=109765.9375  finite=True  val_loss=?  val_dice=?
+  epoch_0014.pt: epoch=14  max_abs_weight=131088.4375  finite=True  val_loss=?  val_dice=?
+  epoch_0015.pt: epoch=15  max_abs_weight=118736.9609  finite=True  val_loss=?  val_dice=?
+
+=== exp01b_band2_perband (pos_weight=32.6, band 2) ===
+
+=== other completed/partial runs tonight (all pos_weight=32.6 unless noted) ===
+
+  -- _scratch_exp01a_biasinit --
+  epoch_0001.pt: epoch=1  max_abs_weight=582.3085  finite=True  val_loss=?  val_dice=?
+  epoch_0002.pt: epoch=2  max_abs_weight=1351.4969  finite=True  val_loss=?  val_dice=?
+  epoch_0003.pt: epoch=3  max_abs_weight=3946.2815  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=3867.7791  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=1703.1949  finite=True  val_loss=?  val_dice=?
+  epoch_0006.pt: epoch=6  max_abs_weight=6875.8994  finite=True  val_loss=?  val_dice=?
+  epoch_0007.pt: epoch=7  max_abs_weight=5038.7188  finite=True  val_loss=?  val_dice=?
+  epoch_0008.pt: epoch=8  max_abs_weight=6824.0923  finite=True  val_loss=?  val_dice=?
+  epoch_0009.pt: epoch=9  max_abs_weight=6887.7910  finite=True  val_loss=?  val_dice=?
+  epoch_0010.pt: epoch=10  max_abs_weight=11953.5801  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_curriculum_phase1 --
+  epoch_0001.pt: epoch=1  max_abs_weight=434.4925  finite=True  val_loss=?  val_dice=?
+  epoch_0002.pt: epoch=2  max_abs_weight=474.9906  finite=True  val_loss=?  val_dice=?
+  epoch_0003.pt: epoch=3  max_abs_weight=750.3467  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=635.7839  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=6489.0913  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_curriculum_phase2 --
+  epoch_0001.pt: epoch=1  max_abs_weight=3680.7310  finite=True  val_loss=?  val_dice=?
+  epoch_0002.pt: epoch=2  max_abs_weight=7698.0688  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_focal --
+  epoch_0003.pt: epoch=3  max_abs_weight=3137.0608  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=1347.1086  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=1895.1392  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_fullmanifest --
+  epoch_0001.pt: epoch=1  max_abs_weight=3269.8816  finite=True  val_loss=?  val_dice=?
+  epoch_0002.pt: epoch=2  max_abs_weight=7335.8457  finite=True  val_loss=?  val_dice=?
+  epoch_0003.pt: epoch=3  max_abs_weight=41612.0781  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_lr_reduced --
+  epoch_0003.pt: epoch=3  max_abs_weight=138.7584  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=204.3679  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=440.6652  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_natural_sample --
+  epoch_0003.pt: epoch=3  max_abs_weight=969.1326  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=1075.9392  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=1173.2952  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_old_norm --
+  epoch_0003.pt: epoch=3  max_abs_weight=7407.4961  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=6347.5361  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=11723.0947  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_posweight3 --
+  epoch_0001.pt: epoch=1  max_abs_weight=1119.5046  finite=True  val_loss=?  val_dice=?
+  epoch_0002.pt: epoch=2  max_abs_weight=6985.5620  finite=True  val_loss=?  val_dice=?
+  epoch_0003.pt: epoch=3  max_abs_weight=7178.5664  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=5603.6255  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=7218.0532  finite=True  val_loss=?  val_dice=?
+  epoch_0006.pt: epoch=6  max_abs_weight=14135.2324  finite=True  val_loss=?  val_dice=?
+  epoch_0007.pt: epoch=7  max_abs_weight=19996.3906  finite=True  val_loss=?  val_dice=?
+  epoch_0008.pt: epoch=8  max_abs_weight=36839.6641  finite=True  val_loss=?  val_dice=?
+  epoch_0009.pt: epoch=9  max_abs_weight=32249.3770  finite=True  val_loss=?  val_dice=?
+  epoch_0010.pt: epoch=10  max_abs_weight=37828.3867  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_tversky --
+  epoch_0003.pt: epoch=3  max_abs_weight=6612.7495  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=7149.7549  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=7446.9146  finite=True  val_loss=?  val_dice=?
+
+  -- _scratch_exp01a_posweight1_fullscale --
+  epoch_0001.pt: epoch=1  max_abs_weight=684.3386  finite=True  val_loss=?  val_dice=?
+  epoch_0002.pt: epoch=2  max_abs_weight=3255.1797  finite=True  val_loss=?  val_dice=?
+  epoch_0003.pt: epoch=3  max_abs_weight=13511.0508  finite=True  val_loss=?  val_dice=?
+  epoch_0004.pt: epoch=4  max_abs_weight=31719.1992  finite=True  val_loss=?  val_dice=?
+  epoch_0005.pt: epoch=5  max_abs_weight=48766.9453  finite=True  val_loss=?  val_dice=?
+  epoch_0006.pt: epoch=6  max_abs_weight=82755.5547  finite=True  val_loss=?  val_dice=?
+  epoch_0007.pt: epoch=7  max_abs_weight=108254.8672  finite=True  val_loss=?  val_dice=?
+  epoch_0008.pt: epoch=8  max_abs_weight=136418.7344  finite=True  val_loss=?  val_dice=?
+  epoch_0009.pt: epoch=9  max_abs_weight=179298.1562  finite=True  val_loss=?  val_dice=?
+  epoch_0010.pt: epoch=10  max_abs_weight=179365.5000  finite=True  val_loss=?  val_dice=?
+
+=== older trial runs (trial_oversample / trial_posweight_sched / trial_tversky -- pre-tonight) ===
+
+  -- trial_oversample --
+  best_unet_resnet18.pt: epoch=10  max_abs_weight=197510.4375  finite=True  val_loss=1.8613867104979995  val_dice=0.020824065480207533
+  final_unet_resnet18.pt: epoch=?  max_abs_weight=197510.4375  finite=True  val_loss=?  val_dice=?
+  latest_unet_resnet18.pt: epoch=10  max_abs_weight=197510.4375  finite=True  val_loss=?  val_dice=?
+
+  -- trial_posweight_sched --
+  best_unet_resnet18.pt: epoch=1  max_abs_weight=1917.3794  finite=True  val_loss=1.3444323879449478  val_dice=0.013614966307279359
+  latest_unet_resnet18.pt: epoch=1  max_abs_weight=1917.3794  finite=True  val_loss=?  val_dice=?
+
+  -- trial_tversky --
+  best_unet_resnet18.pt: epoch=9  max_abs_weight=39252.3867  finite=True  val_loss=0.9683774487342242  val_dice=0.022840190582324803
+  final_unet_resnet18.pt: epoch=?  max_abs_weight=17024.7207  finite=True  val_loss=?  val_dice=?
+  latest_unet_resnet18.pt: epoch=10  max_abs_weight=17024.7207  finite=True  val_loss=?  val_dice=?

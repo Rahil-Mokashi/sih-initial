@@ -1,0 +1,20 @@
+
+=== STEP 0: setup ===
+scene zip: S1B_IW_GRDH_1SDV_20200729T013754_20200729T013819_022679_02B0C2_1557_COG.SAFE.zip (975 MB)
+checkpoint: D:\sih26143-oil-spill-attribution\checkpoints\baseline_epoch39\unet_resnet18_epoch39.pt (baseline_epoch39 -- placeholder, epoch39_replica excluded, still training)
+device: cpu (torch.set_num_threads=4; CUDA never touched)
+
+=== STEP 1: load model + calibration LUT ===
+model loaded ok
+calibration LUT parsed: 27 lines x 639 pixels
+
+=== STEP 2: open scene raster, check georeferencing ===
+raster: 25514x16854, dtype=uint16, crs=None
+src.transform.is_identity: True (real GRD products carry no direct geotransform -- see live/georeference.py's module docstring)
+GCPs: 210 points, gcp_crs=EPSG:4326
+scene transform (from get_scene_transform): |-0.00,-0.00, 59.26|
+| 0.00,-0.00,-19.33|
+| 0.00, 0.00, 1.00|
+tiling: 49 x 32 = 1568 non-overlapping 512px tiles (partial edge tiles dropped, matching src/detection/preprocess.py's tile_image)
+
+=== STEP 3: run calibration + detection inference on 1568 tiles (CPU) ===

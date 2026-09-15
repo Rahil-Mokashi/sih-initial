@@ -1,0 +1,96 @@
+# SCRATCH, throwaway config -- not one of the three real exp01 arms.
+#
+# Curriculum experiment, Phase 2: continues the SAME model Phase 1
+# produced (resume_from points at
+# data/processed/checkpoints/_scratch_exp01a_curriculum_phase1/final.pt --
+# model weights only; train.py's resume_from is a warm start, not a
+# training-state resume, so the optimizer is freshly initialized for this
+# phase, not literally continued -- the model is not reset to scratch,
+# which is the mechanism this experiment is actually testing) -- now on
+# the FULL, untouched data/processed/train_manifest.csv (34,940 tiles via
+# full-grid auto-tiling of all 2,183 training images, natural
+# distribution, the same full manifest epoch-39 itself used), not the
+# oil-heavy mini-manifest or the ablation subset.
+#
+# Every other setting identical to Phase 1 (Band 1, per-band
+# normalization, DiceBCE + pos_weight=32.6, lr=0.001, amp, channels_last,
+# augmentation on, seed=42) -- the ONLY variables are (a) which manifest
+# feeds training and (b) starting from Phase 1's weights instead of
+# ImageNet-encoder-only random-decoder init.
+#
+# This directly tests the "diluted gradient signal" hypothesis: does
+# Phase 2's introduction of the full, mostly-background distribution drag
+# the model back into the trivial fixed point every full-scale config
+# collapsed to tonight, or does Phase 1's head start let it hold onto real
+# discrimination once established? Diagnosed after epochs 1/3/5/10.
+#
+# 10 epochs (upper end of the requested 5-10), keep_last_n=10 (every
+# epoch survives). num_workers=4.
+#
+# allow_dirty: true -- same dirty working tree as every other scratch run
+# this session.
+
+experiment_name: scratch_exp01a_curriculum_phase2
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+pos_weight: 32.6
+
+loss: dicebce
+loss_parameters:
+  dice_weight: 1.0
+  bce_weight: 1.0
+
+optimizer: adam
+learning_rate: 0.001
+weight_decay: 0.0
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 4
+epochs: 10
+keep_last_n: 10
+
+amp: true
+channels_last: true
+
+seed: 42
+deterministic: false
+
+# THE continuation mechanism: warm-start from Phase 1's final model
+# weights (NOT a training-state resume -- fresh optimizer, epoch counter
+# restarts at 1 for this phase, so "epoch 1/3/5/10" below are Phase-2-local).
+resume_from: data/processed/checkpoints/_scratch_exp01a_curriculum_phase1/final.pt
+output_dir: data/processed/checkpoints/_scratch_exp01a_curriculum_phase2
+
+allow_dirty: true
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  mode: fixed_range
+  fixed_range:
+    - [-43.710, -12.894]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  # THE variable under test: the full, natural-distribution manifest,
+  # not the oil-heavy mini-manifest Phase 1 trained on.
+  train_manifest: data/processed/train_manifest.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15

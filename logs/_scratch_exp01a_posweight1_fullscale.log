@@ -1,0 +1,61 @@
+device: cuda
+GPU: NVIDIA GeForce RTX 4050 Laptop GPU
+wrote D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\run_manifest.json
+train tiles: 34940, val tiles: 6176, channels=(1,), normalization=fixed_range [(-43.71, -12.894)]
+Resumed from D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\epochs\epoch_0002.pt: continuing at epoch 3/10 (best_val_dice=0.0167755998786867 at epoch 2)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 3/10  loss=1.0590  time=2264.1s  peak_vram=3187MB  val_loss=1.0562  val_dice=0.0169  lr=1.00e-03
+
+REMINDER: disable sleep/hibernate on this machine for the duration of this run -- measured 2264s for epoch 3/10, so the remaining 7 epoch(s) is an estimated 4.40h to completion (rough estimate from one epoch; later epochs may differ).
+
+  new best val_dice=0.0169 at epoch 3 -> saved to D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\best.pt
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 4/10  loss=1.0587  time=2309.4s  peak_vram=3186MB  val_loss=1.0566  val_dice=0.0164  lr=1.00e-03
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 5/10  loss=1.0580  time=2238.3s  peak_vram=3186MB  val_loss=1.0653  val_dice=0.0169  lr=1.00e-03
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 6/10  loss=1.0580  time=2249.8s  peak_vram=3186MB  val_loss=1.0596  val_dice=0.0164  lr=1.00e-03
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 7/10  loss=1.0572  time=2240.2s  peak_vram=3186MB  val_loss=nan  val_dice=nan  lr=1.00e-03
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 8/10  loss=1.0572  time=2241.4s  peak_vram=3186MB  val_loss=nan  val_dice=nan  lr=1.00e-03
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 9/10  loss=1.0568  time=2240.1s  peak_vram=3186MB  val_loss=1.0749  val_dice=0.0192  lr=1.00e-03
+  new best val_dice=0.0192 at epoch 9 -> saved to D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\best.pt
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+epoch 10/10  loss=1.0564  time=2245.1s  peak_vram=3186MB  val_loss=1.0636  val_dice=0.0192  lr=1.00e-03
+saved final-epoch checkpoint to D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\final.pt
+
+best val_dice=0.0192 at epoch 9 (raw val_dice -- see docs/metric_audit.md before trusting this number; run scripts/evaluate.py + scripts/sweep_threshold.py against D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_exp01a_posweight1_fullscale\best.pt for the real metric)

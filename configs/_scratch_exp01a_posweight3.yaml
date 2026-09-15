@@ -1,0 +1,99 @@
+# SCRATCH, throwaway config -- not one of the three real exp01 arms.
+#
+# The pos_weight test: identical to _scratch_exp01a_biasinit.yaml (Band 1,
+# per-band normalization [-43.71, -12.894], DiceBCE, lr=0.001, amp,
+# channels_last, same train_manifest_ablation.csv subset, seed=42, and the
+# SAME bias-init as that run -- kept since it was neutral-to-good, not
+# reverted) -- the ONLY change is `pos_weight` below: 32.6 -> 3.
+#
+# Rationale: every collapsed run tonight (six variants, including
+# bias-init) settled toward a near-constant output regardless of input.
+# For a trivial "ignore the input, always predict the same probability p"
+# solution, DiceBCE's BCE term alone is minimized at
+# p* = (pi*w) / ((1-pi) + (pi*w)) for true prevalence pi and pos_weight w
+# (pos_weight=32.6, pi=0.02299 measured -- see LOG.md -- gives p*=0.4265,
+# matching almost exactly where every collapsed run tonight (old_norm,
+# natural_sample, bias-init) actually settled: ~0.35-0.44). At pos_weight=3,
+# p*=(0.02299*3)/((1-0.02299)+(0.02299*3))=0.06594 -- if the model is still
+# just tracking this same trivial-solution formula regardless of pos_weight,
+# mean prediction should land near ~6-7% instead. More importantly. this
+# tests whether the trivial solution's now-smaller weight in the loss gives
+# the model room to actually learn -- if correlation with true oil fraction
+# breaks meaningfully above the ~0.1-0.2 floor every other run has been
+# stuck at, that's real evidence pos_weight rather than initialization was
+# the actual driver of every collapse tonight.
+#
+# 10 epochs, keep_last_n=10 (no pruning), diagnostic after epochs 1/3/5/10.
+#
+# num_workers=4 -- same safety margin applied to every run tonight.
+#
+# allow_dirty: true -- same dirty working tree as the other scratch runs
+# this session.
+#
+# QUEUED to launch only after _scratch_exp01a_biasinit.yaml's run exits
+# cleanly (GPU is a single 6GB card, already in use by that run) -- see
+# scripts/_run_posweight3_after_biasinit.ps1.
+
+experiment_name: scratch_exp01a_posweight3
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+pos_weight: 3  # THE variable under test -- was 32.6 in every run tonight
+
+loss: dicebce
+loss_parameters:
+  dice_weight: 1.0
+  bce_weight: 1.0
+
+optimizer: adam
+learning_rate: 0.001
+weight_decay: 0.0
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 4
+epochs: 10
+keep_last_n: 10
+
+amp: true
+channels_last: true
+
+# Kept from the bias-init run (same real measured prevalence, unrelated to
+# pos_weight) -- not reverted, per explicit instruction ("neutral-to-good").
+output_bias_prior: 0.02299  # measured: 127,290,563/5,536,971,766 valid pixels across all 21,618 train_manifest_ablation.csv tiles -- bias = -log((1-p)/p) = -3.7495
+
+seed: 42
+deterministic: false
+
+resume_from: null
+output_dir: data/processed/checkpoints/_scratch_exp01a_posweight3
+
+allow_dirty: true
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  mode: fixed_range
+  fixed_range:
+    - [-43.710, -12.894]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  train_manifest: data/processed/train_manifest_ablation.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15

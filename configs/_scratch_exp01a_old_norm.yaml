@@ -1,0 +1,81 @@
+# SCRATCH, throwaway config -- not one of the three real exp01 arms.
+#
+# The normalization-isolation test: identical to exp01a_band1_perband.yaml
+# (Band 1, DiceBCE + pos_weight=32.6, lr=0.001, same
+# train_manifest_ablation.csv subset, amp/channels_last, seed=42) except
+# normalization is reverted to the ORIGINAL shared fixed [-40, 10] dB
+# range epoch-39 actually trained with (checkpoints/baseline_epoch39/
+# MANIFEST.json), instead of the per-band [-43.71, -12.894] range every
+# one of tonight's five collapsed runs used. Same 5-epoch budget as the
+# Focal/Tversky/lr_reduced scratch tests, so this is a fair comparison
+# against them specifically -- if this run does NOT show the same
+# near-constant-output collapse within 5 epochs, that's real evidence for
+# normalization as the cause; if it DOES collapse too, normalization is
+# very likely a red herring and epoch-budget/init is the better
+# explanation.
+#
+# num_workers=4 (not 6) and the evaluate()-num_workers fix in
+# src/detection/train.py -- both applied after the natural-proportion
+# test's paging-file-exhaustion crash tonight (see LOG.md).
+#
+# allow_dirty: true -- same dirty working tree as the other scratch runs
+# this session.
+
+experiment_name: scratch_exp01a_old_norm
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+loss: dicebce
+pos_weight: 32.6
+
+optimizer: adam
+learning_rate: 0.001
+weight_decay: 0.0
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 4
+epochs: 5  # fast diagnostic only -- matches the other exp01a scratch tests
+keep_last_n: 3
+
+amp: true
+channels_last: true
+
+seed: 42
+deterministic: false
+
+resume_from: null
+output_dir: data/processed/checkpoints/_scratch_exp01a_old_norm
+
+allow_dirty: true
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  # THE variable under test: the ORIGINAL shared fixed range epoch-39
+  # trained with, not the corrected per-band range every other tonight's
+  # scratch test used.
+  mode: fixed_range
+  fixed_range:
+    - [-40.0, 10.0]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  train_manifest: data/processed/train_manifest_ablation.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15

@@ -1,0 +1,89 @@
+# SCRATCH, throwaway config -- not one of the three real exp01 arms.
+#
+# Curriculum experiment, Phase 1: identical to exp01a_band1_perband.yaml
+# (Band 1, per-band normalization, DiceBCE + pos_weight=32.6, lr=0.001,
+# amp, channels_last, seed=42) with ONE structural change -- train_manifest
+# points at data/processed/train_manifest_oilheavy.csv (top ~4000
+# real-oil-fraction tiles across the WHOLE training pool, ranked by true
+# per-pixel oil fraction from the actual mask -- see
+# scripts/build_oilheavy_manifest.py), not the ablation subset or full
+# manifest. Augmentation is ON (real flips/rotations/speckle jitter),
+# real batch size (16), real DataLoader shuffling -- NOT a tiny artificial
+# overfit set like tonight's earlier memorization checks.
+#
+# Goal: let the model establish real oil-discriminating features while
+# gradient signal is concentrated on oil-heavy tiles, before Phase 2
+# introduces the full, diluted, mostly-background distribution. Phase 2
+# (configs/_scratch_exp01a_curriculum_phase2.yaml) warm-starts from this
+# run's final.pt (model weights only, fresh optimizer -- train.py's
+# resume_from is a warm start, not a training-state resume) and continues
+# on the full 34,940-tile manifest.
+#
+# 5 epochs (upper end of the requested 3-5), keep_last_n=5 (every epoch
+# survives). num_workers=4 -- the safety margin applied to every run
+# tonight after the paging-file-exhaustion crash (see LOG.md).
+#
+# allow_dirty: true -- same dirty working tree as every other scratch run
+# this session.
+
+experiment_name: scratch_exp01a_curriculum_phase1
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+pos_weight: 32.6
+
+loss: dicebce
+loss_parameters:
+  dice_weight: 1.0
+  bce_weight: 1.0
+
+optimizer: adam
+learning_rate: 0.001
+weight_decay: 0.0
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 4
+epochs: 5
+keep_last_n: 5
+
+amp: true
+channels_last: true
+
+seed: 42
+deterministic: false
+
+resume_from: null
+output_dir: data/processed/checkpoints/_scratch_exp01a_curriculum_phase1
+
+allow_dirty: true
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  mode: fixed_range
+  fixed_range:
+    - [-43.710, -12.894]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  # THE variable under test: an oil-heavy-only mini-manifest instead of
+  # the full/ablation manifest.
+  train_manifest: data/processed/train_manifest_oilheavy.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15
