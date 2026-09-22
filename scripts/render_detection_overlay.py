@@ -33,7 +33,23 @@ from detection.preprocess import lee_filter, normalize_db_fixed  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IMG_DIR = REPO_ROOT / "data" / "raw" / "zenodo_sar_oil_spill_part3" / "images_extracted" / "Images" / "Oil"
 MASK_DIR = REPO_ROOT / "data" / "raw" / "zenodo_sar_oil_spill_part3" / "masks_extracted" / "Mask" / "Oil"
-CHECKPOINT_PATH = REPO_ROOT / "data" / "processed" / "checkpoints" / "best_unet_resnet18.pt"
+# Points at the epoch-39 baseline (the ONE checkpoint with a real, verified
+# oil-tiles-only IoU/precision/recall -- see checkpoints/baseline_epoch39/
+# MANIFEST.json), not the top-level best_unet_resnet18.pt, which is the
+# later LR-scheduler-continuation run (epoch 44+) that has never been scored
+# with the real metric -- see docs/presentation_status.md's audit finding
+# (2026-08-31) for why that mismatch previously left this panel showing a
+# stale area_px=0 prediction next to a Detection Overlay panel using the
+# real epoch-39 checkpoint. Read-only load; never writes to this path.
+CHECKPOINT_PATH = REPO_ROOT / "checkpoints" / "baseline_epoch39" / "unet_resnet18_epoch39.pt"
+# Matches MANIFEST.json's phase0_reverification.best_threshold exactly --
+# predict_mask()'s own default (0.5) is NOT this checkpoint's real
+# operating point (see src/detection/inference.py's predict_probs
+# docstring: this checkpoint's probabilities rarely cross 0.5 even on real
+# oil). Using 0.5 here would silently reproduce a zero-prediction artifact
+# that looks like the same stale-checkpoint bug this fix is for, but for a
+# different reason (wrong threshold, not wrong checkpoint).
+PRED_THRESHOLD = 0.35
 OUT_PATH = REPO_ROOT / "data" / "processed" / "dashboard" / "detection_overlay.png"
 GEOMETRY_OUT_PATH = REPO_ROOT / "data" / "processed" / "dashboard" / "detection_geometry.json"
 
@@ -86,7 +102,7 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = load_model_for_inference(CHECKPOINT_PATH, device)
-    pred_tile = predict_mask(model, raw_tile, device)
+    pred_tile = predict_mask(model, raw_tile, device, threshold=PRED_THRESHOLD)
 
     gt_geometry = characterize_mask(gt_tile)
     pred_geometry = characterize_mask(pred_tile)

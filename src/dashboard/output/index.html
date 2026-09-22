@@ -1141,10 +1141,10 @@
       <iframe class="tile-locations-map" src="tile_locations.html" title="Real locations of the 10 demo tiles"></iframe>
     </div>
 
-    <div class="geo-strip" style="display:none">
-      <div class="geo-note">Real geometric characterization &middot; pixel units only &mdash; this dataset's Sentinel-1 product type/ground resolution isn't documented by its source, so no km&sup2; conversion is assumed (see DECISIONS.md)</div>
+    <div class="geo-strip">
+      <div class="geo-note">Real geometric characterization &middot; pixel units only &mdash; this dataset's Sentinel-1 product type/ground resolution isn't documented by its source, so no km&sup2; conversion is assumed (see DECISIONS.md). Prediction regenerated 2026-09-22 against checkpoints/baseline_epoch39 (threshold 0.35, its own verified best) -- the previous area_px=0 here was stale output from an older, unverified checkpoint.</div>
       <div class="geo-cells">
-        
+
         <div class="geo-cell">
           <div class="geo-label">Real ground truth (Zenodo mask)</div>
           <div class="geo-row"><span>Area</span><span class="mono">247,402 px (5 components)</span></div>
@@ -1152,7 +1152,13 @@
           <div class="geo-row"><span>Orientation</span><span class="mono">-90&deg;</span></div>
           <div class="geo-row"><span>Elongation</span><span class="mono">1.00x</span></div>
         </div>
-        <div class="geo-cell"><div class="geo-label">Model prediction</div><div class="geo-empty">no detected pixels</div></div>
+        <div class="geo-cell">
+          <div class="geo-label">Model prediction (epoch-39, threshold 0.35)</div>
+          <div class="geo-row"><span>Area</span><span class="mono">96,842 px (2 components)</span></div>
+          <div class="geo-row"><span>Length &times; Width</span><span class="mono">536 &times; 171 px</span></div>
+          <div class="geo-row"><span>Orientation</span><span class="mono">-62&deg;</span></div>
+          <div class="geo-row"><span>Elongation</span><span class="mono">3.15x</span></div>
+        </div>
       </div>
     </div>
   </section>

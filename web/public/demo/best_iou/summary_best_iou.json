@@ -1,0 +1,46 @@
+{
+  "checkpoint": "latest_unet_resnet18_epoch39_backup.pt (epoch 39)",
+  "threshold": 0.35,
+  "note": "Best real true-positive oil-tile IoUs found across ALL tiles of ALL oil-labeled validation images (not just each image's single highest-oil-fraction tile) -- an addition to, not a replacement for, summary.json's honest worst-case lookalike/no_oil set. Selected purely by tile_metrics() IoU against ground truth, reproducible by re-running scripts/evaluate.py against the same checkpoint.",
+  "images": [
+    {
+      "image_id": "best_iou_00_oil_00269",
+      "label": "oil",
+      "source_image": "D:\\sih26143-oil-spill-attribution\\data\\raw\\zenodo_sar_oil_spill\\images_extracted\\Oil\\00269.tif",
+      "tile_index": 5,
+      "threshold": 0.35,
+      "iou": 0.8206,
+      "dice": 0.9015,
+      "precision": 0.907,
+      "recall": 0.896,
+      "predicted_oil_pct": 46.87,
+      "true_oil_pct": 47.44
+    },
+    {
+      "image_id": "best_iou_01_oil_01222",
+      "label": "oil",
+      "source_image": "D:\\sih26143-oil-spill-attribution\\data\\raw\\zenodo_sar_oil_spill\\images_extracted\\Oil\\01222.tif",
+      "tile_index": 7,
+      "threshold": 0.35,
+      "iou": 0.7806,
+      "dice": 0.8768,
+      "precision": 0.8398,
+      "recall": 0.9172,
+      "predicted_oil_pct": 57.34,
+      "true_oil_pct": 52.5
+    },
+    {
+      "image_id": "best_iou_02_oil_00804",
+      "label": "oil",
+      "source_image": "D:\\sih26143-oil-spill-attribution\\data\\raw\\zenodo_sar_oil_spill\\images_extracted\\Oil\\00804.tif",
+      "tile_index": 6,
+      "threshold": 0.35,
+      "iou": 0.7581,
+      "dice": 0.8624,
+      "precision": 0.7708,
+      "recall": 0.9787,
+      "predicted_oil_pct": 32.7,
+      "true_oil_pct": 25.75
+    }
+  ]
+}

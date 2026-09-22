@@ -181,6 +181,7 @@ def train(
     channels_last: bool = False,
     on_epoch_end: Callable[[EpochStats], None] | None = None,
     eval_num_workers: int = 2,
+    grad_clip_norm: float | None = None,
 ) -> TrainResult:
     """
     on_epoch_end, if given, is called with that epoch's EpochStats right
@@ -232,6 +233,16 @@ def train(
     tiles have zero oil pixels (no_oil/lookalike images are 100% zero by
     construction), which pos_weight cannot address since it only
     reweights pixels within a tile that already has some oil.
+
+    grad_clip_norm (default None, no behavior change for every existing
+    caller): if given, clips the gradient L2 norm to this value via
+    torch.nn.utils.clip_grad_norm_ right before the optimizer step, unscaling
+    the AMP GradScaler first so the clip threshold is in real gradient units
+    rather than scaled fp16 units. Added for the Sep-2026 collapse-
+    investigation's grad-clipping intervention test (see LOG.md) -- every
+    run through epoch-39 and every collapsed run since had NO clipping at
+    all, so this is a genuinely new condition, not a reproduction of
+    anything already tried.
 
     eval_num_workers (default 2, independent of `num_workers` which is the
     train loader's setting): workers for evaluate()'s own DataLoader, which
@@ -336,6 +347,9 @@ def train(
             scaler.scale(loss).backward()
 
             if (step + 1) % grad_accum_steps == 0 or (step + 1) == len(loader):
+                if grad_clip_norm is not None:
+                    scaler.unscale_(optimizer)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
                 scaler.step(optimizer)
                 scaler.update()
                 optimizer.zero_grad()

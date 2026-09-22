@@ -1,0 +1,82 @@
+# SCRATCH, throwaway config -- not one of the three real exp01 arms.
+#
+# Collapse-investigation intervention test (2026-09-22), per the master
+# triage prompt's Part 1.2: isolates GRADIENT CLIPPING as the ONE variable
+# under test, changed from _scratch_exp01a_natural_sample.yaml (which
+# already collapsed to a real oil-IoU of 0.0799 -- see LOG.md 2026-09-08 --
+# and is the fastest-turnaround full-pipeline config on record, ~288s/epoch).
+# Everything else -- manifest, normalization, pos_weight, loss, lr, seed,
+# epoch budget -- is byte-for-byte identical to that config, so any
+# difference in outcome is attributable to this one change.
+#
+# grad_clip_norm: 1.0 -- clips the gradient L2 norm to 1.0 every step (see
+# src/detection/train.py::train()'s grad_clip_norm docstring, added this
+# session). No run in this project's history -- epoch-39 included -- has
+# ever used gradient clipping; the 2026-09-09 weight-norm survey found
+# UNBOUNDED weight growth in every checkpoint surveyed, successful and
+# collapsed alike, but never tested whether directly bounding it changes
+# the outcome. This config is that direct test.
+#
+# 5 epochs, matching natural_sample's own epoch budget exactly for a fair
+# comparison.
+
+experiment_name: scratch_exp01a_gradclip
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+pos_weight: 32.6
+
+loss: dicebce
+loss_parameters:
+  dice_weight: 1.0
+  bce_weight: 1.0
+
+optimizer: adam
+learning_rate: 0.001
+weight_decay: 0.0
+grad_clip_norm: 1.0  # THE variable under test
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 4
+epochs: 5
+keep_last_n: 3
+
+amp: true
+channels_last: true
+
+seed: 42
+deterministic: false
+
+resume_from: null
+output_dir: data/processed/checkpoints/_scratch_exp01a_gradclip
+
+allow_dirty: true
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  mode: fixed_range
+  fixed_range:
+    - [-43.710, -12.894]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  train_manifest: data/processed/train_manifest_natural_sample.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15

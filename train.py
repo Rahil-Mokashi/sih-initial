@@ -309,6 +309,7 @@ def main() -> None:
         amp=config.get("amp"),  # None (key absent) = exact old hardcoded "AMP iff cuda" behavior
         channels_last=bool(config.get("channels_last", False)),
         on_epoch_end=_startup_reminder,
+        grad_clip_norm=config.get("grad_clip_norm"),  # None (key absent) = no clipping, exact old behavior
     )
 
     print(f"\nbest val_dice={result.best_val_dice:.4f} at epoch {result.best_epoch} "
