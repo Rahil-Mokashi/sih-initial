@@ -1,0 +1,85 @@
+
+--- S1B_IW_GRDH_1SDV_20200729T013819_20200729T013847_022679_02B0C2_879A_COG.SAFE ---
+  detection_time=2020-07-29T01:38:19.341000+00:00  cycle=2020-07-28T12:00:00+00:00 tau=14
+  url=https://tds.hycom.org/thredds/dodsC/datasets/GLBy0.08/expt_93.0/data/hindcasts/2020/hycom_GLBy0.08_930_2020072812_t014_sur.nc
+  RESULT: COVERED (header opened ok, dims={'time': 1, 'lat': 4251, 'lon': 4500})
+
+--- S1B_IW_GRDH_1SDV_20200729T013754_20200729T013819_022679_02B0C2_1557_COG.SAFE ---
+  detection_time=2020-07-29T01:37:54.342000+00:00  cycle=2020-07-28T12:00:00+00:00 tau=14
+  url=https://tds.hycom.org/thredds/dodsC/datasets/GLBy0.08/expt_93.0/data/hindcasts/2020/hycom_GLBy0.08_930_2020072812_t014_sur.nc
+  RESULT: COVERED (header opened ok, dims={'time': 1, 'lat': 4251, 'lon': 4500})
+
+--- S1B_IW_GRDH_1SDV_20200810T013755_20200810T013820_022854_02B625_EF8D_COG.SAFE ---
+  detection_time=2020-08-10T01:37:55.041000+00:00  cycle=2020-08-09T12:00:00+00:00 tau=14
+  url=https://tds.hycom.org/thredds/dodsC/datasets/GLBy0.08/expt_93.0/data/hindcasts/2020/hycom_GLBy0.08_930_2020080912_t014_sur.nc
+  RESULT: COVERED (header opened ok, dims={'time': 1, 'lat': 4251, 'lon': 4500})
+
+--- S1B_IW_GRDH_1SDV_20200810T013820_20200810T013848_022854_02B625_D43F_COG.SAFE ---
+  detection_time=2020-08-10T01:38:20.041000+00:00  cycle=2020-08-09T12:00:00+00:00 tau=14
+  url=https://tds.hycom.org/thredds/dodsC/datasets/GLBy0.08/expt_93.0/data/hindcasts/2020/hycom_GLBy0.08_930_2020080912_t014_sur.nc
+  RESULT: COVERED (header opened ok, dims={'time': 1, 'lat': 4251, 'lon': 4500})
+
+--- S1A_IW_GRDH_1SDV_20200816T013830_20200816T013859_033925_03EF79_DAD3_COG.SAFE ---
+  detection_time=2020-08-16T01:38:30.055000+00:00  cycle=2020-08-15T12:00:00+00:00 tau=14
+  url=https://tds.hycom.org/thredds/dodsC/datasets/GLBy0.08/expt_93.0/data/hindcasts/2020/hycom_GLBy0.08_930_2020081512_t014_sur.nc
+  RESULT: COVERED (header opened ok, dims={'time': 1, 'lat': 4251, 'lon': 4500})
+
+--- S1B_IW_GRDH_1SDV_20200729T013819_20200729T013847_022679_02B0C2_879A_COG.SAFE  (detection_time=2020-07-29T01:38:19.341000+00:00) ---
+  offset= -24h  FAIL  hycom_GLBy0.08_930_2020072712_t014_sur.nc  (OSError)
+  offset= -18h  FAIL  hycom_GLBy0.08_930_2020072712_t020_sur.nc  (OSError)
+  offset= -12h  OK    hycom_GLBy0.08_930_2020072812_t002_sur.nc
+  offset=  -6h  OK    hycom_GLBy0.08_930_2020072812_t008_sur.nc
+  offset=  +0h  OK    hycom_GLBy0.08_930_2020072812_t014_sur.nc
+  offset=  +6h  OK    hycom_GLBy0.08_930_2020072812_t020_sur.nc
+  offset= +12h  OK    hycom_GLBy0.08_930_2020072912_t002_sur.nc
+  offset= +18h  OK    hycom_GLBy0.08_930_2020072912_t008_sur.nc
+  offset= +24h  OK    hycom_GLBy0.08_930_2020072912_t014_sur.nc
+  => GAP IN WINDOW
+
+--- S1B_IW_GRDH_1SDV_20200729T013754_20200729T013819_022679_02B0C2_1557_COG.SAFE  (detection_time=2020-07-29T01:37:54.342000+00:00) ---
+  offset= -24h  FAIL  hycom_GLBy0.08_930_2020072712_t014_sur.nc  (OSError)
+  offset= -18h  FAIL  hycom_GLBy0.08_930_2020072712_t020_sur.nc  (OSError)
+  offset= -12h  OK    hycom_GLBy0.08_930_2020072812_t002_sur.nc
+  offset=  -6h  OK    hycom_GLBy0.08_930_2020072812_t008_sur.nc
+  offset=  +0h  OK    hycom_GLBy0.08_930_2020072812_t014_sur.nc
+  offset=  +6h  OK    hycom_GLBy0.08_930_2020072812_t020_sur.nc
+  offset= +12h  OK    hycom_GLBy0.08_930_2020072912_t002_sur.nc
+  offset= +18h  OK    hycom_GLBy0.08_930_2020072912_t008_sur.nc
+  offset= +24h  OK    hycom_GLBy0.08_930_2020072912_t014_sur.nc
+  => GAP IN WINDOW
+
+--- S1B_IW_GRDH_1SDV_20200810T013755_20200810T013820_022854_02B625_EF8D_COG.SAFE  (detection_time=2020-08-10T01:37:55.041000+00:00) ---
+  offset= -24h  OK    hycom_GLBy0.08_930_2020080812_t014_sur.nc
+  offset= -18h  OK    hycom_GLBy0.08_930_2020080812_t020_sur.nc
+  offset= -12h  OK    hycom_GLBy0.08_930_2020080912_t002_sur.nc
+  offset=  -6h  OK    hycom_GLBy0.08_930_2020080912_t008_sur.nc
+  offset=  +0h  OK    hycom_GLBy0.08_930_2020080912_t014_sur.nc
+  offset=  +6h  OK    hycom_GLBy0.08_930_2020080912_t020_sur.nc
+  offset= +12h  OK    hycom_GLBy0.08_930_2020081012_t002_sur.nc
+  offset= +18h  OK    hycom_GLBy0.08_930_2020081012_t008_sur.nc
+  offset= +24h  OK    hycom_GLBy0.08_930_2020081012_t014_sur.nc
+  => FULL WINDOW COVERED
+
+--- S1B_IW_GRDH_1SDV_20200810T013820_20200810T013848_022854_02B625_D43F_COG.SAFE  (detection_time=2020-08-10T01:38:20.041000+00:00) ---
+  offset= -24h  OK    hycom_GLBy0.08_930_2020080812_t014_sur.nc
+  offset= -18h  OK    hycom_GLBy0.08_930_2020080812_t020_sur.nc
+  offset= -12h  OK    hycom_GLBy0.08_930_2020080912_t002_sur.nc
+  offset=  -6h  OK    hycom_GLBy0.08_930_2020080912_t008_sur.nc
+  offset=  +0h  OK    hycom_GLBy0.08_930_2020080912_t014_sur.nc
+  offset=  +6h  OK    hycom_GLBy0.08_930_2020080912_t020_sur.nc
+  offset= +12h  OK    hycom_GLBy0.08_930_2020081012_t002_sur.nc
+  offset= +18h  OK    hycom_GLBy0.08_930_2020081012_t008_sur.nc
+  offset= +24h  OK    hycom_GLBy0.08_930_2020081012_t014_sur.nc
+  => FULL WINDOW COVERED
+
+--- S1A_IW_GRDH_1SDV_20200816T013830_20200816T013859_033925_03EF79_DAD3_COG.SAFE  (detection_time=2020-08-16T01:38:30.055000+00:00) ---
+  offset= -24h  OK    hycom_GLBy0.08_930_2020081412_t014_sur.nc
+  offset= -18h  OK    hycom_GLBy0.08_930_2020081412_t020_sur.nc
+  offset= -12h  OK    hycom_GLBy0.08_930_2020081512_t002_sur.nc
+  offset=  -6h  OK    hycom_GLBy0.08_930_2020081512_t008_sur.nc
+  offset=  +0h  OK    hycom_GLBy0.08_930_2020081512_t014_sur.nc
+  offset=  +6h  OK    hycom_GLBy0.08_930_2020081512_t020_sur.nc
+  offset= +12h  OK    hycom_GLBy0.08_930_2020081612_t002_sur.nc
+  offset= +18h  OK    hycom_GLBy0.08_930_2020081612_t008_sur.nc
+  offset= +24h  OK    hycom_GLBy0.08_930_2020081612_t014_sur.nc
+  => FULL WINDOW COVERED

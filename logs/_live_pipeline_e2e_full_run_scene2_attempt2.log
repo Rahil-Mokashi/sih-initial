@@ -1,0 +1,100 @@
+
+=== STEP 0: setup ===
+scene zip: S1B_IW_GRDH_1SDV_20200810T013755_20200810T013820_022854_02B625_EF8D_COG.SAFE.zip (982 MB)
+checkpoint: D:\sih26143-oil-spill-attribution\checkpoints\baseline_epoch39\unet_resnet18_epoch39.pt (baseline_epoch39 -- placeholder, epoch39_replica excluded, still training)
+device: cpu (torch.set_num_threads=1; CUDA never touched)
+
+=== STEP 1: load model + calibration LUT ===
+model loaded ok
+calibration LUT parsed: 27 lines x 639 pixels
+
+=== STEP 2: open scene raster, check georeferencing ===
+raster: 25513x16854, dtype=uint16, crs=None
+src.transform.is_identity: True (real GRD products carry no direct geotransform -- see live/georeference.py's module docstring)
+GCPs: 210 points, gcp_crs=EPSG:4326
+scene transform (from get_scene_transform): |-0.00,-0.00, 59.26|
+| 0.00,-0.00,-19.33|
+| 0.00, 0.00, 1.00|
+tiling: 49 x 32 = 1568 non-overlapping 512px tiles (partial edge tiles dropped, matching src/detection/preprocess.py's tile_image)
+
+=== STEP 3: run calibration + detection inference on 1568 tiles (CPU) ===
+  200/1568 tiles (109s elapsed, 0.543s/tile, 5 candidates so far)
+  400/1568 tiles (215s elapsed, 0.538s/tile, 9 candidates so far)
+  600/1568 tiles (322s elapsed, 0.536s/tile, 13 candidates so far)
+  800/1568 tiles (428s elapsed, 0.535s/tile, 17 candidates so far)
+  1000/1568 tiles (534s elapsed, 0.534s/tile, 21 candidates so far)
+  1200/1568 tiles (640s elapsed, 0.533s/tile, 25 candidates so far)
+  1400/1568 tiles (746s elapsed, 0.533s/tile, 30 candidates so far)
+  1568/1568 tiles (836s elapsed, 0.533s/tile, 33 candidates so far)
+
+done: 1568 tiles in 836s, 0 tile errors, 33 tiles with >0 pixels above threshold 0.35
+
+=== STEP 4: georeference: already done inline per-tile above -- summarize ===
+top candidate tiles by positive-pixel count:
+  tile(29, 0) n_pos_px=125714 max_prob=1.000 lon=[58.88630,58.92228] lat=[-20.69601,-20.64471]
+  tile(28, 0) n_pos_px=125654 max_prob=1.000 lon=[58.89809,58.93399] lat=[-20.65041,-20.59914]
+  tile(31, 0) n_pos_px=125586 max_prob=1.000 lon=[58.86307,58.89887] lat=[-20.78720,-20.73595]
+  tile(30, 0) n_pos_px=125554 max_prob=1.000 lon=[58.87468,58.91057] lat=[-20.74160,-20.69033]
+  tile(27, 0) n_pos_px=122665 max_prob=1.000 lon=[58.91128,58.94569] lat=[-20.60482,-20.55390]
+  tile(23, 0) n_pos_px=91485 max_prob=1.000 lon=[58.96264,58.99251] lat=[-20.42244,-20.37258]
+  tile(24, 0) n_pos_px=91438 max_prob=1.000 lon=[58.95103,58.98081] lat=[-20.46804,-20.41820]
+  tile(22, 0) n_pos_px=91400 max_prob=1.000 lon=[58.97444,59.00422] lat=[-20.37685,-20.32701]
+  tile(21, 0) n_pos_px=91371 max_prob=1.000 lon=[58.98633,59.01592] lat=[-20.33125,-20.28146]
+  tile(26, 0) n_pos_px=91298 max_prob=1.000 lon=[58.92771,58.95740] lat=[-20.55923,-20.50941]
+
+=== STEP 5: package into CASES-dict format ===
+CASES['live-e2e-0002'] = {
+  'detection_time': '2020-08-10T01:38:07.540000+00:00',
+  'obj_lon_range': (np.float64(57.442019007437025), np.float64(59.261741939506805)),
+  'obj_lat_range': (np.float64(-20.7871985844687), np.float64(-19.323970849244812)),
+  'geo_context': 'live-pipeline full-scene e2e test -- union bbox of all above-threshold tiles, S1B_IW_GRDH_1SDV_20200810T013755_20200810T013820_022854_02B625_EF8D_COG.SAFE',
+}
+format check: this is EXACTLY the 3 required keys export_drift_dashboard_data.py's CASES[case_id] entries carry (detection_time / obj_lon_range / obj_lat_range), plus the optional geo_context -- no adaptation needed at this boundary now that get_scene_transform's GCP fallback is applied.
+
+=== STEP 6: feed into EXISTING, unmodified drift (advect.py) + GFW attribution (score_vessels.py) code ===
+2026-09-17 13:32:39,026 INFO Request ID is fd4e2968-42a9-4e70-a2f0-b5877d332a0f
+2026-09-17 13:32:39,198 INFO status has been updated to accepted
+2026-09-17 13:33:02,924 INFO status has been updated to running
+2026-09-17 13:33:14,499 INFO status has been updated to successful
+running ERA5...
+a0228aec771c3749cc35e8b986862811.nc:   0%|          | 0.00/138k [00:00<?, ?B/s]a0228aec771c3749cc35e8b986862811.nc: 100%|##########| 138k/138k [00:00<00:00, 160kB/s]                                                                                      2026-09-17 13:36:19,307 INFO Request ID is ee4139b8-5817-4151-9b33-f1fa69f59bc6
+2026-09-17 13:36:19,632 INFO status has been updated to accepted
+2026-09-17 13:36:42,252 INFO status has been updated to successful
+6d2b5049368eb213448ac9e1bc1b4153.nc:   0%|          | 0.00/142k [00:00<?, ?B/s]6d2b5049368eb213448ac9e1bc1b4153.nc: 100%|##########| 142k/142k [00:01<00:00, 111kB/s]                                                                                      running NCEP/NCAR...
+drift run_case() ok (723.9s), wrote D:\sih26143-oil-spill-attribution\data\processed\dashboard\drift_livee2e0002.json
+sources that succeeded: ['ERA5', 'NCEP/NCAR']
+  ERA5: centroid=[58.635876808082955, -20.093046047259286] forecast_centroid=[58.21285692822575, -19.915657428472443]
+  NCEP/NCAR: centroid=[58.602743479267495, -20.063870527677707] forecast_centroid=[58.247068958091425, -19.91145828950489]
+
+--- attribution: score_vessels.score_case() (real GFW API calls) ---
+
+=== live-e2e-0002 ===
+origin estimate: -20.0930N, 58.6359E at 2020-08-09T01:38:07.540000+00:00
+fetching GFW vessel presence for bbox=(57.351880473471915, -21.055584716856757, 59.351880473471915, -19.055584716856757), date_range=('2020-08-02', '2020-08-17')...
+got 6189 presence records
+654 unique candidate vessels
+
+fetching real AIS-gap behavioral evidence for all 654 candidates (33 batched GFW requests, 20 vessels/request)...
+21 of 654 candidates had a real AIS gap event in the window
+
+ 1. PRABHU DAS           MMSI=419652000    flag=IND  dist=   3.6km  time_gap=  0.0h  score=0.036  composite=0.036  no AIS gap  closest_approach=3.65km
+ 2. KYPROS SEA           MMSI=212282000    flag=CYP  dist=  13.0km  time_gap=  4.6h  score=0.227  composite=0.227  no AIS gap  closest_approach=13.03km
+ 3. CSCL LONG BEACH      MMSI=477883900    flag=HKG  dist=  10.2km  time_gap=  6.6h  score=0.240  composite=0.240  no AIS gap  closest_approach=10.22km
+ 4. (unnamed)            MMSI=             flag=     dist=   2.4km  time_gap= 12.6h  score=0.287  composite=0.287  no AIS gap  closest_approach=2.39km
+ 5. NAN MAY              MMSI=636017371    flag=LBR  dist=  29.7km  time_gap=  0.0h  score=0.297  composite=0.297  no AIS gap  closest_approach=29.69km
+ 6. EL GRASSO            MMSI=205699000    flag=BEL  dist=  29.7km  time_gap=  7.4h  score=0.451  composite=0.301  GAP(intentional=True, n=1)  closest_approach=29.73km
+ 7. SEAWAYS COLORADO     MMSI=538004034    flag=MHL  dist=  31.4km  time_gap=  0.0h  score=0.314  composite=0.314  no AIS gap  closest_approach=31.37km
+ 8. SHANDONG HUA ZHANG   MMSI=477257600    flag=HKG  dist=  33.7km  time_gap=  0.0h  score=0.337  composite=0.337  no AIS gap  closest_approach=33.71km
+ 9. (unnamed)            MMSI=             flag=     dist=  35.1km  time_gap=  0.0h  score=0.351  composite=0.351  no AIS gap  closest_approach=35.14km
+10. (unnamed)            MMSI=             flag=     dist=  24.1km  time_gap=  5.6h  score=0.358  composite=0.358  no AIS gap  closest_approach=24.08km
+11. (unnamed)            MMSI=             flag=     dist=  10.8km  time_gap= 12.4h  score=0.365  composite=0.365  no AIS gap  closest_approach=10.79km
+12. SAGAR KANYA          MMSI=370953000    flag=PAN  dist=   6.3km  time_gap= 14.6h  score=0.368  composite=0.368  no AIS gap  closest_approach=6.35km
+13. BERGE AORAKI         MMSI=235095947    flag=GBR  dist=  16.8km  time_gap=  9.6h  score=0.369  composite=0.369  no AIS gap  closest_approach=16.83km
+14. (unnamed)            MMSI=             flag=     dist=  15.1km  time_gap= 10.6h  score=0.373  composite=0.373  no AIS gap  closest_approach=15.13km
+15. MT SAMURAI           MMSI=636013852    flag=LBR  dist=  37.5km  time_gap=  0.0h  score=0.375  composite=0.375  no AIS gap  closest_approach=37.5km
+wrote D:\sih26143-oil-spill-attribution\data\processed\dashboard\vessel_ranking_livee2e0002.json
+score_vessels.score_case() ok (63.7s)
+
+*** FULL CHAIN (calibration -> tiling -> detection -> georeference -> CASES -> drift -> GFW attribution) RAN END-TO-END WITHOUT ERROR, ON REAL DETECTED COORDINATES ***
+
+=== FULL-SCENE E2E TEST COMPLETE ===
