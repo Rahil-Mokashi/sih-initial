@@ -54,15 +54,18 @@ DETECTION_OVERLAY_PATH = DATA_DIR / "detection_overlay.png"
 DETECTION_GEOMETRY_PATH = DATA_DIR / "detection_geometry.json"
 
 # Real trained checkpoint used for the upload/inference endpoint -- the same
-# one scripts/render_detection_overlay.py uses for the pre-rendered demo.
-# Override with DETECTION_CHECKPOINT env var once the focal/tversky loss
-# comparison (see LOG.md) picks a better checkpoint.
+# validated one scripts/render_detection_overlay.py uses for the pre-rendered
+# demo (checkpoints/baseline_epoch39/). Was pointed at
+# data/processed/checkpoints/best_unet_resnet18.pt, an unverified epoch-44+
+# continuation run -- the same stale-checkpoint bug already fixed in
+# render_detection_overlay.py, found again here while building demo video
+# assets and fixed the same way. Override with DETECTION_CHECKPOINT env var.
 import os  # noqa: E402
 
 DETECTION_CHECKPOINT = Path(
     os.environ.get(
         "DETECTION_CHECKPOINT",
-        str(REPO_ROOT / "data" / "processed" / "checkpoints" / "best_unet_resnet18.pt"),
+        str(REPO_ROOT / "checkpoints" / "baseline_epoch39" / "unet_resnet18_epoch39.pt"),
     )
 )
 
@@ -515,7 +518,11 @@ async def detect(file: UploadFile = File(...)):
 
     model, device = _get_model()
     probs = predict_probs(model, tile, device)
-    mask = (probs > 0.5).astype(np.float32)
+    # 0.35, not 0.5 -- checkpoints/baseline_epoch39's own MANIFEST.json-verified
+    # best threshold. This checkpoint's probabilities rarely cross 0.5 even on
+    # real oil (same reason scripts/render_detection_overlay.py uses 0.35), so
+    # 0.5 here would silently produce a near-empty mask on every upload.
+    mask = (probs > 0.35).astype(np.float32)
     geometry = adapt_geometry(characterize_mask(mask))
 
     despeckled_norm = normalize_db_fixed(lee_filter(tile.astype(np.float32)))

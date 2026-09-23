@@ -305,13 +305,20 @@ def gather_provenance() -> dict:
             "by_label": by_label,
         }
 
-    best_ckpt = CHECKPOINT_DIR / "best_unet_resnet18.pt"
+    # Was CHECKPOINT_DIR / "best_unet_resnet18.pt" -- an unverified epoch-44+
+    # continuation run, the same stale checkpoint scripts/render_detection_overlay.py
+    # was fixed to stop using. Now points at the one validated checkpoint,
+    # checkpoints/baseline_epoch39/ (see its own MANIFEST.json for the real,
+    # ground-truth-evaluated oil-IoU/precision/recall -- this panel's
+    # val_dice is the training loop's raw metric, not that real number;
+    # see docs/metric_audit.md before treating it as detection quality).
+    best_ckpt = Path(__file__).resolve().parent.parent.parent / "checkpoints" / "baseline_epoch39" / "unet_resnet18_epoch39.pt"
     if best_ckpt.exists():
         try:
             import torch
             ckpt = torch.load(best_ckpt, map_location="cpu", weights_only=False)
             prov["model"] = {
-                "epoch": ckpt.get("epoch"), "val_dice": ckpt.get("val_dice"),
+                "epoch": ckpt.get("epoch"), "val_dice": ckpt.get("val_dice", ckpt.get("best_val_dice")),
                 "mtime": datetime.fromtimestamp(best_ckpt.stat().st_mtime, tz=timezone.utc),
                 "is_sanity_only": False,
             }
