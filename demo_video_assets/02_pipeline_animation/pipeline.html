@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pipeline</title>
+<style>
+  :root{
+    --navy-void:#060d17; --navy-panel:#0e1d2c; --navy-raised:#142a3d;
+    --line-soft:#1e3448; --line-strong:#2c4d68; --fog:#93a8bc; --fog-dim:#62788d; --paper:#eaf1f7;
+    --amber:#e6a23c; --amber-bright:#f4b95a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;width:1920px;height:1080px;background:var(--navy-void);
+    font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;}
+  .stage-row{display:flex;align-items:center;justify-content:center;height:100%;gap:0;}
+  .stage{
+    width:300px;height:220px;border-radius:16px;border:2px solid var(--line-strong);
+    background:var(--navy-panel);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;margin:0 14px;transition:all .5s ease;opacity:.35;transform:scale(.92);
+  }
+  .stage.active{
+    opacity:1;transform:scale(1.06);border-color:var(--amber);
+    box-shadow:0 0 46px 6px rgba(230,162,60,.35);background:var(--navy-raised);
+  }
+  .stage .label{font-family:'Consolas',monospace;font-weight:700;font-size:26px;letter-spacing:.05em;color:var(--fog);}
+  .stage.active .label{color:var(--amber-bright);}
+  .stage .num{font-family:'Consolas',monospace;font-size:14px;color:var(--fog-dim);letter-spacing:.15em;}
+  .arrow{width:46px;height:4px;background:var(--line-strong);margin:0 -4px;position:relative;transition:background .4s;}
+  .arrow.active{background:var(--amber);}
+  .arrow:after{content:"";position:absolute;right:-2px;top:-7px;border:9px solid transparent;border-left-color:var(--line-strong);transition:border-left-color .4s;}
+  .arrow.active:after{border-left-color:var(--amber);}
+  .title{position:absolute;top:64px;left:0;right:0;text-align:center;color:var(--paper);
+    font-family:'Consolas',monospace;font-size:20px;letter-spacing:.2em;text-transform:uppercase;color:var(--fog);}
+</style>
+</head>
+<body>
+  <div class="title">OIL SPILL ATTRIBUTION &mdash; SYSTEM PIPELINE</div>
+  <div class="stage-row" id="row">
+    <div class="stage" data-i="0"><div class="num">01</div><div class="label">SATELLITE</div></div>
+    <div class="arrow" data-i="0"></div>
+    <div class="stage" data-i="1"><div class="num">02</div><div class="label">DETECT</div></div>
+    <div class="arrow" data-i="1"></div>
+    <div class="stage" data-i="2"><div class="num">03</div><div class="label">REWIND</div></div>
+    <div class="arrow" data-i="2"></div>
+    <div class="stage" data-i="3"><div class="num">04</div><div class="label">ATTRIBUTE</div></div>
+    <div class="arrow" data-i="3"></div>
+    <div class="stage" data-i="4"><div class="num">05</div><div class="label">INVESTIGATION<br>LEADS</div></div>
+  </div>
+<script>
+  // Each stage lights up in sequence, ~2s per stage. Total cycle = STAGE_MS * n_stages.
+  window.STAGE_MS = 2000;
+  window.N_STAGES = 5;
+  window.TOTAL_MS = window.STAGE_MS * window.N_STAGES;
+  const stages = document.querySelectorAll('.stage');
+  const arrows = document.querySelectorAll('.arrow');
+  let i = 0;
+  function tick(){
+    stages.forEach(s => s.classList.remove('active'));
+    arrows.forEach(a => a.classList.remove('active'));
+    stages[i].classList.add('active');
+    for (let k = 0; k < i; k++) arrows[k].classList.add('active');
+    i++;
+    if (i < stages.length) setTimeout(tick, window.STAGE_MS);
+  }
+  tick();
+</script>
+</body>
+</html>

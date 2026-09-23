@@ -1,0 +1,10 @@
+{
+  "checkpoint": "checkpoints/baseline_epoch39",
+  "threshold": 0.35,
+  "precision": 0.139,
+  "recall": 0.476,
+  "oil_iou_per_tile_mean": 0.1074,
+  "failure_mode": "none (graded response), but low precision -- the model over-triggers, predicting oil on ~3.7x more pixels than actually contain oil (pred-positive-fraction 0.290 vs. gt-positive-fraction 0.079 on oil tiles). Lookalike features (e.g. natural slicks, current shear, biogenic films) are a major source of these false positives, as shown by the 100%-predicted-oil lookalike tile reused as this section's image.",
+  "reused_image": "lookalike_00422_raw.png / lookalike_00422_pred.png (from 05_failure_gallery/demo_06_lookalike_00422_*)",
+  "source_file": "docs/metric_audit.md"
+}

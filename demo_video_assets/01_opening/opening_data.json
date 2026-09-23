@@ -1,0 +1,37 @@
+{
+  "vessel": "SANCO SEA",
+  "mmsi": "236310000",
+  "imo": "9204295",
+  "flag": "GIB",
+  "vessel_type": "SEISMIC_VESSEL",
+  "case_id": "ow-0001",
+  "rank": 1,
+  "match_score_pct": 100.0,
+  "composite_score": 0.0,
+  "ais_gap_hours": 167.1,
+  "ais_gap_distance_km": 310.8912073066859,
+  "ais_gap_count": 1,
+  "ais_gap_intentional": true,
+  "gap_start_utc": "[NEEDS REAL VALUE -- see report]",
+  "gap_end_utc": "[NEEDS REAL VALUE -- see report]",
+  "nearest_ais_presence_window_utc": {
+    "note": "This is SANCO SEA's logged AIS presence window for this case, NOT the gap itself -- do not use as gap start/end.",
+    "entry_timestamp": "2018-12-24T04:00:00Z",
+    "exit_timestamp": "2019-01-07T22:00:00Z"
+  },
+  "sar_scene_path": "data/raw/pangaea_med_oil_spill/images/ow-0001.jpg",
+  "sar_scene_product_id": "S1B_IW_GRDH_1SDV_20190101T034300_20190101T034325_014295_01A97E_39B8",
+  "primary_image": "opening_screen.png",
+  "supplementary_raw_scene_image": "sar_scene_ow0001.jpg",
+  "detection_time_utc": "2019-01-01T03:42:35+00:00",
+  "detection_location": "33.06 degE, 33.26 degN, Eastern Mediterranean, between Cyprus and Egypt",
+  "source_files": [
+    "data/processed/dashboard/drift_ow0001.json",
+    "data/processed/dashboard/vessel_ranking_ow0001.json",
+    "data/raw/pangaea_med_oil_spill/images/ow-0001.jpg",
+    "DECISIONS.md (case ow-0001 working-case section)",
+    "oil-spill-attribution-system/ (React app, Evidence Hub page)"
+  ],
+  "_provenance_note": "Swapped from EL GRASSO/case live-e2e-0002 to SANCO SEA/case ow-0001 for narrative consistency with the live-dashboard sections (07b/11/12), which can only render ow-0001 or ow-0002. SANCO SEA is genuinely rank 1 of 355 candidates by composite_score in this case (100% match) AND has a real, GFW-flagged intentional AIS gap (167.1h, 310.9km). gap_start_utc/gap_end_utc remain unfindable: the GFW gap-events schema this project ingests (src/attribution/score_vessels.py::behavior_evidence()) only returns duration + distance + an intentional-disabling flag, never the gap's own start/end timestamps.",
+  "_react_update_note": "2026-09-23: primary_image is now a real screenshot of the React app's Evidence Hub page (oil-spill-attribution-system/), replacing this section's earlier custom-composited quicklook. The real PANGAEA SAR image (sar_scene_ow0001.jpg) is kept as a supplementary asset since the app itself doesn't display this specific scene's image anywhere in its UI (its Detection page's pre-rendered demo tile is explicitly a different, unrelated held-out test tile, 'not specific to case OW-0001')."
+}

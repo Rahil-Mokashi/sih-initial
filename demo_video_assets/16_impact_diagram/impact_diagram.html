@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Impact</title>
+<style>
+  :root{
+    --navy-void:#060d17; --navy-panel:#0e1d2c; --line-strong:#2c4d68;
+    --fog:#93a8bc; --fog-dim:#62788d; --paper:#eaf1f7; --amber:#e6a23c; --amber-bright:#f4b95a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;width:1920px;height:1080px;background:var(--navy-void);
+    font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;color:var(--paper);}
+  .title{position:absolute;top:56px;left:0;right:0;text-align:center;font-family:'Consolas',monospace;
+    font-size:20px;letter-spacing:.14em;color:var(--fog);text-transform:uppercase;}
+  .row{position:absolute;top:460px;left:60px;right:60px;display:flex;align-items:center;justify-content:space-between;}
+  .node{width:280px;height:170px;border-radius:14px;background:var(--navy-panel);border:2px solid var(--line-strong);
+    display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;
+    font-size:20px;font-weight:700;color:var(--paper);}
+  .node.hi{border-color:var(--amber);box-shadow:0 0 32px rgba(230,162,60,.25);color:var(--amber-bright);}
+  .arrow{font-size:30px;color:var(--fog-dim);}
+</style>
+</head>
+<body>
+  <div class="title">FROM DETECTION TO ACTION</div>
+  <div class="row">
+    <div class="node">SATELLITE<br>OBSERVATION</div>
+    <div class="arrow">&rarr;</div>
+    <div class="node">AUTOMATED<br>ANALYSIS</div>
+    <div class="arrow">&rarr;</div>
+    <div class="node hi">ORIGIN<br>ESTIMATION</div>
+    <div class="arrow">&rarr;</div>
+    <div class="node hi">VESSEL<br>SHORTLIST</div>
+    <div class="arrow">&rarr;</div>
+    <div class="node">INVESTIGATOR</div>
+    <div class="arrow">&rarr;</div>
+    <div class="node">FIELD /<br>ENFORCEMENT<br>ACTION</div>
+  </div>
+</body>
+</html>

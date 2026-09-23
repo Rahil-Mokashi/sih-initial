@@ -1,0 +1,18 @@
+........................................................................ [100%]
+============================== warnings summary ===============================
+tests/test_dataset.py::test_zenodo_dataset_explicit_index_selects_exact_tiles
+  D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:378: NotGeoreferencedWarning: The given matrix is equal to Affine.identity or its flipped counterpart. GDAL may ignore this matrix and save no geotransform without raising an error. This behavior is somewhat driver-specific.
+    dataset = writer(
+
+tests/test_georeference.py::test_get_scene_transform_falls_back_to_gcps_when_identity
+tests/test_georeference.py::test_get_scene_transform_raises_with_no_transform_and_no_gcps
+tests/test_georeference.py::test_mask_bbox_to_lonlat_end_to_end_via_gcp_fallback
+  D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\io.py:143: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    rd = writer(
+
+tests/test_georeference.py::test_get_scene_transform_raises_with_no_transform_and_no_gcps
+  D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\io.py:140: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    rd = DatasetReader(mempath, driver=driver, sharing=sharing, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+72 passed, 5 warnings in 10.85s
