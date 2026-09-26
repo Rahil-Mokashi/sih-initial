@@ -26,7 +26,15 @@ def load_model_for_inference(checkpoint_path: str | Path, device: torch.device, 
     since the real PANGAEA case-study images it runs on are single-band JPGs. Pass
     in_channels=2 only for a checkpoint actually trained on both real SAR bands."""
     model = build_model(encoder_weights=None, in_channels=in_channels)  # weights come from the checkpoint, not ImageNet
-    checkpoint = torch.load(checkpoint_path, map_location=device)
+    # weights_only=False: torch 2.6 changed the default to True, which rejects the
+    # richer save_every_epoch_dir checkpoint format (train.py's epochs/epoch_*.pt,
+    # which also carries optimizer/scaler/RNG state, e.g. numpy generator state) --
+    # every other checkpoint-load call site in this project (train.py's own resume
+    # logic, scripts/_diag_exp01a_predictions.py) already passes weights_only=False
+    # explicitly for exactly this reason. This function just hadn't been exercised
+    # against that checkpoint format before (only ever against the leaner best.pt).
+    # Local, trusted checkpoints only -- never load an untrusted .pt this way.
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device)
     model.eval()
