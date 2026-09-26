@@ -1,23 +1,47 @@
-# Experiment 01b: Band 2 alone, per-band normalization.
+# Experiment 01b / Phase B: Band 2 alone, per-band normalization, fresh init.
 #
-# Part of a four-point comparison against the epoch-39 baseline -- USE THE
-# CORRECTED, nodata-masked, full-386-image-validation-set number: real
-# oil-tiles-only IoU 0.1056, Dice 0.1666, Precision 0.1383, Recall 0.4800
-# at threshold 0.35 (see docs/metric_audit.md). The originally-quoted
-# 0.1074/0.169/0.139/0.476 was computed on an incomplete 344/386-image
-# validation set (scripts/evaluate.py had a real cache-key collision bug,
-# since fixed -- see that script's _cache_filename docstring) and without
-# nodata masking; NOT re-trained, the corrected number is already measured.
-# The other two trained arms are exp01a_band1_perband.yaml (Band 1 alone)
-# and exp01c_both_perband.yaml (both bands, in_channels=2).
+# SCORE AGAINST THE MASKED BASELINE (reports/phaseA/A6_nodata_masking_baseline.md):
+# oil-tiles-only IoU 0.1056, Dice 0.1666, Precision 0.1383, Recall 0.4800,
+# lookalike tile-level false-positive rate 86.3%, no_oil tile-level FP rate
+# 62.4% (threshold 0.35, nodata-masked, full 386-image val set). The
+# lookalike FP rate is the number this run most needs to move. The
+# originally-quoted 0.1074/0.169/0.139/0.476 was computed on an incomplete
+# 344/386-image validation set (scripts/evaluate.py had a real cache-key
+# collision bug, since fixed) and without nodata masking; NOT re-trained,
+# the corrected number is already measured.
 #
-# This is a 15-epoch comparative ablation (lowered from 25), not a from-scratch reproduction
-# of the 60-epoch baseline run: trains on data/processed/train_manifest_ablation.csv
-# (all oil-containing tiles + an equal-count random zero-oil sample, seed 42,
-# + all lookalike tiles -- see scripts/build_ablation_manifest.py; report
-# its printed tile count/% for the exact figures), NOT the full
-# train_manifest.csv. val_manifest is unchanged (all 386 images, full grid)
-# so results stay directly comparable to the corrected baseline above.
+# DO NOT judge this run as "collapsed" before epoch 25 unless the output is
+# a literal flat constant (zero variation at all, no per-tile spread). Per
+# reports/phaseA/A4_epoch39_early_history.md, epoch-39's own original
+# lineage took ~27-30 epochs before the first evidence of real
+# above-trivial discrimination -- every prior "collapse" verdict on this
+# project's 5-15 epoch scratch trials was judged too early to distinguish
+# "still in epoch-39's own early plateau" from "genuinely collapsed."
+#
+# NORMALIZATION SPOT-CHECKED before this run (not assumed): a 199-image
+# stratified (oil/lookalike/no_oil) sample of Band 2's raw Sigma0 dB values
+# (scripts/_phaseB_band2_histogram.py, logs/_phaseB_band2_histogram.log)
+# found the configured [-33.862, -6.324] range clips 1.51% of valid pixels
+# below and 0.91% above -- close to its intended [p1,p99] design and NOT
+# grossly miscalibrated the way Band 1's original shared [-40,10] range
+# was for Band 1. Range kept unchanged.
+#
+# Band 1 / Band 2 refer to raster band index only (rasterio band 1 vs 2) --
+# NOT VV/VH; that physical polarization mapping was never confirmed
+# (reports/phaseA/A1_dataset_identity.md) and must not be assumed.
+#
+# The other two arms are exp01a_band1_perband.yaml (Band 1 alone) and
+# exp01c_both_perband.yaml (both bands, in_channels=2) -- neither has been
+# trained to completion either; this file was previously an untrained
+# 15-epoch comparative-ablation config (see git history) and is now being
+# run for real, at ~40 epochs, as Phase B.
+#
+# Trains on data/processed/train_manifest_ablation.csv (all oil-containing
+# tiles + an equal-count random zero-oil sample, seed 42, + all lookalike
+# tiles -- see scripts/build_ablation_manifest.py; report its printed tile
+# count/% for the exact figures), NOT the full train_manifest.csv.
+# val_manifest is unchanged (all 386 images, full grid) so results stay
+# directly comparable to the masked baseline above.
 # amp/channels_last are opt-in performance flags (see docs/colab.md or
 # src/detection/train.py's _resolve_amp docstring) -- turning them on
 # changes numerics slightly (see scripts/verify_amp.py's real batch-loss
@@ -63,8 +87,8 @@ scheduler_parameters: {}
 batch_size: 16
 grad_accum_steps: 1
 num_workers: 6
-epochs: 15  # comparative ablation on the subset manifest below, not the full 60-epoch baseline run (lowered from 25)
-keep_last_n: 3
+epochs: 40  # Phase B: fresh-init run, raised from the never-trained 15-epoch ablation value -- see header (epoch-39 itself took ~27-30 epochs for real signal)
+keep_last_n: 5  # raised from 3 so more of the run's trajectory survives for post-hoc epoch-by-epoch analysis (A4's lesson: early checkpoints matter)
 
 amp: true            # opt-in; see scripts/verify_amp.py for the real per-batch loss delta this makes
 channels_last: true  # opt-in; torch.channels_last memory format for model + image batches
