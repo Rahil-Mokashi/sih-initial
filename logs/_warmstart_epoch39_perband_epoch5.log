@@ -1,0 +1,30 @@
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+device: cuda
+GPU: NVIDIA GeForce RTX 4050 Laptop GPU
+wrote D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_warmstart_epoch39_perband\run_manifest.json
+train_manifest is a tile-level subset (2183 unique source images, 21618 selected tiles) -- see scripts/build_ablation_manifest.py
+train tiles: 21618, val tiles: 6176, channels=(1,), normalization=fixed_range [(-43.71, -12.894)]
+initialized model weights from checkpoints/baseline_epoch39/unet_resnet18_epoch39.pt (a warm start, NOT a training-state resume -- an interrupted run of THIS experiment still resumes from output_dir/epochs/ automatically if present)
+Resumed from D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_warmstart_epoch39_perband\epochs\epoch_0004.pt: continuing at epoch 5/5 (best_val_dice=0.03539624578594544 at epoch 4)
+epoch 5/5  loss=1.9171  time=1399.3s  peak_vram=3355MB  val_loss=1.7661  val_dice=0.0352  lr=1.00e-05
+
+REMINDER: disable sleep/hibernate on this machine for the duration of this run -- measured 1399s for epoch 5/5, so the remaining 0 epoch(s) is an estimated 0.00h to completion (rough estimate from one epoch; later epochs may differ).
+
+saved final-epoch checkpoint to D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_warmstart_epoch39_perband\final.pt
+
+best val_dice=0.0354 at epoch 4 (raw val_dice -- see docs/metric_audit.md before trusting this number; run scripts/evaluate.py + scripts/sweep_threshold.py against D:\sih26143-oil-spill-attribution\data\processed\checkpoints\_scratch_warmstart_epoch39_perband\best.pt for the real metric)

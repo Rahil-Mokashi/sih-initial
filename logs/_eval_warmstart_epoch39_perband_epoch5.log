@@ -1,0 +1,36 @@
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+normalization: per-band, from configs\_scratch_warmstart_epoch39_perband.yaml (channels=(1,))
+device: cuda
+checkpoint: data\processed\checkpoints\_scratch_warmstart_epoch39_perband\epochs\epoch_0005.pt (tag=_scratch_warmstart_epoch39_perband__epochs__epoch_0005, channels=(1,))
+manifest: 386 real images (D:\sih26143-oil-spill-attribution\data\processed\val_manifest.csv)
+caching probability maps to D:\sih26143-oil-spill-attribution\data\processed\eval_cache\_scratch_warmstart_epoch39_perband__epochs__epoch_0005 (recomputing/upgrading any file missing the nodata 'valid' mask) ...
+  cached 25/386 images
+  cached 50/386 images
+  cached 75/386 images
+  cached 100/386 images
+  cached 125/386 images
+  cached 150/386 images
+  cached 175/386 images
+  cached 200/386 images
+  cached 225/386 images
+  cached 250/386 images
+  cached 275/386 images
+  cached 300/386 images
+  cached 325/386 images
+  cached 350/386 images
+  cached 375/386 images
+
+=== data\processed\checkpoints\_scratch_warmstart_epoch39_perband\epochs\epoch_0005.pt @ threshold=0.35 ===
+tiles: 6176 total, 1089 with real oil
+oil tiles only, per-tile mean:
+  IoU=0.1074  Dice=0.1709  Precision=0.1359  Recall=0.5120
+  pred-positive-fraction=0.3101  gt-positive-fraction=0.0799
+oil tiles only, global (pixel-accumulated): IoU=0.1355  Dice=0.2386  Precision=0.1499  Recall=0.5852
+all tiles, global: IoU=0.0345  Dice=0.0666  Precision=0.0353  Recall=0.5852
+per source-image class (false-positive lens -- pred_positive_fraction should be ~0 for no_oil/lookalike):
+  oil (n=2880 tiles): pred_positive_fraction=0.2877  gt_positive_fraction=0.0302  IoU=0.0694  Dice=0.0934
+  no_oil (n=1648 tiles): pred_positive_fraction=0.1501  gt_positive_fraction=0.0000  IoU=0.3811  Dice=0.3811
+  lookalike (n=1648 tiles): pred_positive_fraction=0.2213  gt_positive_fraction=0.0000  IoU=0.1481  Dice=0.1481
+
+wrote D:\sih26143-oil-spill-attribution\data\processed\eval_cache\_scratch_warmstart_epoch39_perband__epochs__epoch_0005\report.json

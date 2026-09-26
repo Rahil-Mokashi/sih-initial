@@ -1,0 +1,36 @@
+D:\sih26143-oil-spill-attribution\venv\lib\site-packages\rasterio\__init__.py:368: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+loaded data\processed\checkpoints\_scratch_warmstart_epoch39_perband\epochs\epoch_0005.pt: epoch=5 val_loss=None val_dice=None
+sampling 15 oil-labeled + 10 non-oil-labeled val images (full 512x512 tile grid each)
+400 tiles total
+
+=== overall predicted-probability stats across 391 tiles ===
+mean predicted prob (per-tile mean, averaged): 0.309105
+min/max per-tile mean pred prob: 0.002182 / 0.981906
+tiles with mean pred prob < 0.001 (~all-background): 0/391
+tiles with mean pred prob > 0.999 (~all-foreground): 0/391
+mean fraction of pixels > 0.35 threshold, per tile (averaged): 0.281153
+
+=== tiles WITH real oil pixels (49 tiles) ===
+mean predicted prob: 0.314875  (true oil-pixel frac mean: 0.025799)
+correlation(pred_mean, true_frac) across these tiles: 0.1308
+
+=== tiles with ZERO real oil pixels (342 tiles) ===
+mean predicted prob: 0.308278
+
+=== a few individual oil tiles (pred_mean vs true_frac) ===
+  pred_mean=0.53407  true_frac=0.03701
+  pred_mean=0.56847  true_frac=0.03820
+  pred_mean=0.50634  true_frac=0.01133
+  pred_mean=0.25955  true_frac=0.00140
+  pred_mean=0.29374  true_frac=0.12099
+  pred_mean=0.36309  true_frac=0.00554
+  pred_mean=0.29915  true_frac=0.06930
+  pred_mean=0.29091  true_frac=0.04276
+  pred_mean=0.22062  true_frac=0.00980
+  pred_mean=0.29944  true_frac=0.00410
+  pred_mean=0.28071  true_frac=0.04271
+  pred_mean=0.32085  true_frac=0.03214
+  pred_mean=0.30477  true_frac=0.00064
+  pred_mean=0.33771  true_frac=0.03204
+  pred_mean=0.30461  true_frac=0.00612

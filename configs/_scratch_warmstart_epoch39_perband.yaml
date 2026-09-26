@@ -1,0 +1,112 @@
+# Warm-start fine-tune from checkpoints/baseline_epoch39, per master-prompt
+# request (2026-09-24). Goal: test whether starting from epoch-39's actual
+# weights (a known-good basin, oil-IoU 0.1074) avoids the collapse-to-
+# constant signature every from-scratch retraining attempt in this project
+# has hit, using ONLY per-band normalization (exp01a's fixed range) as the
+# one applied change -- NOT oil-aware sampling or a pos_weight cut.
+#
+# Those two levers were originally proposed alongside this run, but both
+# already have documented NEGATIVE real results in LOG.md/docs/metric_audit.md
+# from earlier FROM-SCRATCH trials, in opposite failure directions:
+#   - oil-aware sampling alone (`trial_oversample`, pos_weight unchanged at
+#     32.6): collapsed toward over-predicting oil everywhere, IoU 0.0852
+#     (worse than epoch-39's 0.1074), pred-positive fraction 0.66-0.96 across
+#     every class including no_oil/lookalike.
+#   - a pos_weight cut (`trial_posweight_sched`): collapsed the opposite way
+#     (under-prediction), val_dice 0.0136 -- the worst trial of any kind ever
+#     run in this project, killed after 1 epoch.
+# No section named "Experiment 02" exists anywhere in this repo (LOG.md,
+# DECISIONS.md, docs/) -- see demo_video_assets/15_next_iteration/next_iteration.md,
+# which documents this exact point. Per explicit user decision (2026-09-24,
+# asked directly rather than silently resolved per the master prompt's own
+# "do not guess" rule): this run isolates the ONE genuinely untested variable
+# (warm start) from the two already-failed ones. If this survives its
+# stop-gate, oil-aware sampling / pos_weight changes are a candidate FOLLOW-UP
+# run, not bundled into this one.
+#
+# Compatibility check (done before writing this config): checkpoints/
+# baseline_epoch39/unet_resnet18_epoch39.pt's encoder.conv1.weight is shape
+# [64, 1, 7, 7] -- in_channels=1, confirmed by direct state_dict inspection,
+# matching this config's own in_channels: 1. No channel-count mismatch, no
+# conv1 reinitialization needed -- this is a TRUE, uncomplicated warm start
+# (train.py's `resume_from` loads model_state_dict only via strict
+# load_state_dict, so a shape mismatch would fail loudly, not silently).
+#
+# Base manifest/normalization/augmentation settings copied from
+# configs/exp01a_band1_perband.yaml (the "exp01 configs" per-band fix) so
+# results stay comparable to that arm too, not just to epoch-39.
+
+experiment_name: warmstart_epoch39_perband
+
+in_channels: 1
+channels: [1]
+
+sampling_strategy: none
+oil_tile_fraction: null
+
+pos_weight: 32.6  # UNCHANGED from epoch-39/exp01a -- see header, not part of this run's tested variable
+
+loss: dicebce
+loss_parameters:
+  dice_weight: 1.0
+  bce_weight: 1.0
+
+optimizer: adam
+learning_rate: 0.00001  # 1e-5: low end of the master prompt's suggested 1e-5-1e-4 range, deliberately
+                        # conservative -- epoch-39's own weights already carry very large max-magnitude
+                        # values (261,857, see LOG.md's weight-norm survey) under unconstrained Adam with
+                        # no weight_decay/grad_clip, so a low LR minimizes the risk of quickly perturbing
+                        # out of its known-good basin before 5 epochs are up.
+weight_decay: 0.0
+
+scheduler: none
+scheduler_parameters: {}
+
+batch_size: 16
+grad_accum_steps: 1
+num_workers: 6
+eval_num_workers: 2
+epochs: 5  # RESUMED (2026-09-25) -- 4/5 epochs completed and gate-checked as of epoch 4 (no stop-gate trip;
+           # pred/truth correlation kept drifting up: 0.1136 -> 0.1197 -> 0.1426 across epochs 1/3/4). This
+           # is the last epoch of this run's original 5-epoch time box -- completes the plan, not an extension.
+keep_last_n: 5  # keep every epoch's checkpoint for this 5-epoch time-boxed run, not just the last 3
+
+amp: true
+channels_last: true
+
+seed: 42
+deterministic: false
+
+resume_from: checkpoints/baseline_epoch39/unet_resnet18_epoch39.pt
+output_dir: data/processed/checkpoints/_scratch_warmstart_epoch39_perband
+
+allow_dirty: true  # this new config file itself is untracked at the time this run starts
+
+tile_size: 512
+lee_filter:
+  window_size: 7
+
+normalization:
+  # Identical to exp01a_band1_perband.yaml: Band 1's own empirical [p1,p99]
+  # in dB (nodata-excluded), not epoch-39's original shared [-40, 10] range.
+  mode: fixed_range
+  fixed_range:
+    - [-43.710, -12.894]
+
+augmentation:
+  enabled: true
+  flips: true
+  rotations_90: true
+  speckle_jitter_std_db: 0.5
+
+dataset:
+  # Same ablation subset exp01a/b/c train on (oil-containing tiles + equal-
+  # count zero-oil sample + all lookalikes) -- NOT the full 34,940-tile
+  # natural-distribution manifest. This is a real, deliberate difference
+  # from epoch-39's own original training data (which used the full natural
+  # distribution) -- see report for why, and note this if evaluating the
+  # "why did precision/recall shift" question later.
+  train_manifest: data/processed/train_manifest_ablation.csv
+  val_manifest: data/processed/val_manifest.csv
+  split_seed: 0
+  val_fraction: 0.15

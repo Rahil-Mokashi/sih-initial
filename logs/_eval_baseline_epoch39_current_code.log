@@ -1,0 +1,19 @@
+normalization: legacy hardcoded normalize_db_fixed ([-40, 10] global range, no --config given)
+device: cuda
+checkpoint: checkpoints\baseline_epoch39\unet_resnet18_epoch39.pt (tag=unet_resnet18_epoch39, channels=(1,))
+manifest: 386 real images (D:\sih26143-oil-spill-attribution\data\processed\val_manifest.csv)
+using existing cache at D:\sih26143-oil-spill-attribution\data\processed\eval_cache\unet_resnet18_epoch39 (386 images already cached, all with nodata masks)
+
+=== checkpoints\baseline_epoch39\unet_resnet18_epoch39.pt @ threshold=0.35 ===
+tiles: 6176 total, 1089 with real oil
+oil tiles only, per-tile mean:
+  IoU=0.1056  Dice=0.1666  Precision=0.1383  Recall=0.4800
+  pred-positive-fraction=0.2920  gt-positive-fraction=0.0799
+oil tiles only, global (pixel-accumulated): IoU=0.1321  Dice=0.2334  Precision=0.1485  Recall=0.5450
+all tiles, global: IoU=0.0333  Dice=0.0645  Precision=0.0343  Recall=0.5450
+per source-image class (false-positive lens -- pred_positive_fraction should be ~0 for no_oil/lookalike):
+  oil (n=2880 tiles): pred_positive_fraction=0.2697  gt_positive_fraction=0.0302  IoU=0.0705  Dice=0.0936
+  no_oil (n=1648 tiles): pred_positive_fraction=0.1527  gt_positive_fraction=0.0000  IoU=0.3756  Dice=0.3756
+  lookalike (n=1648 tiles): pred_positive_fraction=0.2167  gt_positive_fraction=0.0000  IoU=0.1371  Dice=0.1371
+
+wrote D:\sih26143-oil-spill-attribution\data\processed\eval_cache\unet_resnet18_epoch39\report.json
