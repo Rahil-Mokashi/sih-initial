@@ -44,7 +44,7 @@ from rasterio.windows import Window
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from detection.inference import load_model_for_inference, predict_probs  # noqa: E402
-from detection.metrics import counts_to_metrics, tile_counts  # noqa: E402
+from detection.metrics import counts_to_metrics, tile_counts, tile_metrics  # noqa: E402
 from detection.preprocess import compute_nodata_mask, normalize_db_per_channel  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -211,10 +211,19 @@ def stream_report(cache_dir: Path, pairs: list[tuple[Path, Path, str]], threshol
     Windows' page-file commit limit (error 1455) -- see LOG.md's Phase B
     incident entry. This version's peak RSS is ~one image's tiles, not all 386.
 
-    Per-tile TP/FP/FN/TN come from detection.metrics.tile_counts (the same
-    counting step aggregate_global uses internally), so the running-total
-    global numbers are bit-identical to calling aggregate_global on the full
-    in-memory list -- only the accumulation strategy changed, not the math."""
+    Per-tile per-tile-mean stats (iou/dice/precision/recall/pred_positive_fraction/
+    gt_positive_fraction) come from tile_metrics -- the exact same function the old
+    report_at_threshold called -- NOT from counts_to_metrics. This matters: found
+    by direct comparison against the historical baseline_epoch39 report, precision
+    for a tile with zero predicted-positive pixels (tp+fp==0) is scored 0.0 by
+    tile_metrics/precision_recall (a real miss on a tile that has real oil) but
+    1.0 by counts_to_metrics/aggregate_global's own convention (which only ever
+    reaches that case globally, where a whole *dataset* predicting nothing IS a
+    vacuous truth, not a real miss on one tile) -- an earlier version of this
+    function used counts_to_metrics for per-tile stats too and silently inflated
+    oil-tiles precision (0.1576 vs the correct 0.1383). tile_counts/counts_to_metrics
+    are still used for the running GLOBAL tp/fp/fn/tn sums below, reproducing
+    aggregate_global's own (correct, for that purpose) behavior exactly."""
     proc = psutil.Process()
     wanted_filenames = {_cache_filename(image_path, label) for image_path, _mask_path, label in pairs}
     npz_paths = sorted(p for p in cache_dir.glob("*__*.npz") if p.name in wanted_filenames)
@@ -242,12 +251,8 @@ def stream_report(cache_dir: Path, pairs: list[tuple[Path, Path, str]], threshol
         probs, gt, valid = data["probs"], data["gt"], data["valid"]
         for i in range(probs.shape[0]):
             p, g, v = probs[i].astype(np.float32), gt[i], valid[i]
+            m = tile_metrics(p, g, threshold, valid_mask=v)
             tp, fp, fn, tn = tile_counts(p, g, threshold, valid_mask=v)
-            n_valid = tp + fp + fn + tn
-            has_oil = (tp + fn) > 0
-            m = counts_to_metrics(tp, fp, fn, tn)
-            m["pred_positive_fraction"] = (tp + fp) / n_valid if n_valid else 0.0
-            m["gt_positive_fraction"] = (tp + fn) / n_valid if n_valid else 0.0
 
             n_tiles_total += 1
             all_mean.add(m)
@@ -255,7 +260,7 @@ def stream_report(cache_dir: Path, pairs: list[tuple[Path, Path, str]], threshol
             per_class_mean[label].add(m)
             if (tp + fp) > 0:
                 per_class_any_positive[label] += 1
-            if has_oil:
+            if m["has_oil"]:
                 n_tiles_with_oil += 1
                 oil_mean.add(m)
                 oil_counts[0] += tp; oil_counts[1] += fp; oil_counts[2] += fn; oil_counts[3] += tn
