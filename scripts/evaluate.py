@@ -36,6 +36,7 @@ from functools import partial
 from pathlib import Path
 
 import numpy as np
+import psutil
 import rasterio
 import torch
 import yaml
@@ -43,7 +44,7 @@ from rasterio.windows import Window
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from detection.inference import load_model_for_inference, predict_probs  # noqa: E402
-from detection.metrics import aggregate_global, tile_metrics  # noqa: E402
+from detection.metrics import counts_to_metrics, tile_counts  # noqa: E402
 from detection.preprocess import compute_nodata_mask, normalize_db_per_channel  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -181,97 +182,118 @@ def load_cached_tiles(cache_dir: Path) -> list[tuple[np.ndarray, np.ndarray]]:
     return tiles
 
 
-def load_cached_tiles_by_label(cache_dir: Path, pairs: list[tuple[Path, Path, str]]) -> list[tuple[np.ndarray, np.ndarray, np.ndarray, str]]:
-    """Same as load_cached_tiles, but tags each tile with its SOURCE IMAGE's
-    manifest label (oil/no_oil/lookalike) -- distinct from a tile's own
-    has_oil flag, since e.g. a "lookalike" source image is still expected to
-    have an all-empty ground-truth mask (lookalikes are a negative class by
-    construction; see DECISIONS.md), so "label" and "has_oil" answer
-    different questions (what kind of scene is this vs. does this specific
-    512x512 crop happen to contain oil pixels).
+class _RunningMean:
+    """Sum + count for a handful of named keys, averaged only at the end --
+    lets stream_report keep per-tile-mean stats without ever holding a list
+    of per-tile values."""
 
-    Also returns each tile's nodata-validity mask (bool, True=real pixel) --
-    the cache is guaranteed to carry one by this point (cache_probability_maps
-    upgrades any cache file that predates it).
+    def __init__(self, keys: tuple[str, ...]):
+        self.sums = dict.fromkeys(keys, 0.0)
+        self.n = 0
 
-    Label is read directly from the "{label}__{stem}.npz" filename
-    (_cache_filename), NOT looked up by bare stem -- a stem-keyed lookup is
-    exactly the ambiguity that let cross-class filename collisions silently
-    drop 42/386 images from every report this script has ever produced
-    before this fix (see _cache_filename's docstring)."""
-    tiles = []
-    npz_paths = sorted(cache_dir.glob("*__*.npz"))
-    for npz_path in npz_paths:
+    def add(self, values: dict) -> None:
+        for k in self.sums:
+            self.sums[k] += values[k]
+        self.n += 1
+
+    def means(self) -> dict[str, float | None]:
+        return {k: (v / self.n if self.n else None) for k, v in self.sums.items()}
+
+
+def stream_report(cache_dir: Path, pairs: list[tuple[Path, Path, str]], threshold: float,
+                   mem_log_every: int = 50) -> dict:
+    """Same report shape as the old load_cached_tiles_by_label + report_at_threshold
+    pair, but processes one cached .npz (one source image) at a time and never
+    holds more than one image's tiles in memory -- the 386-image version of the
+    old two-step approach needed ~6GB+ RAM to hold every tile's probs/gt/valid
+    array at once (n_tiles ~= 6176 for the full val manifest), which is what
+    crashed both this script AND a concurrently-running training run via
+    Windows' page-file commit limit (error 1455) -- see LOG.md's Phase B
+    incident entry. This version's peak RSS is ~one image's tiles, not all 386.
+
+    Per-tile TP/FP/FN/TN come from detection.metrics.tile_counts (the same
+    counting step aggregate_global uses internally), so the running-total
+    global numbers are bit-identical to calling aggregate_global on the full
+    in-memory list -- only the accumulation strategy changed, not the math."""
+    proc = psutil.Process()
+    wanted_filenames = {_cache_filename(image_path, label) for image_path, _mask_path, label in pairs}
+    npz_paths = sorted(p for p in cache_dir.glob("*__*.npz") if p.name in wanted_filenames)
+
+    all_mean = _RunningMean(("iou", "dice", "precision", "recall"))
+    oil_mean = _RunningMean(("iou", "dice", "precision", "recall", "pred_positive_fraction", "gt_positive_fraction"))
+    per_class_mean = {label: _RunningMean(("pred_positive_fraction", "gt_positive_fraction", "iou", "dice"))
+                       for label in ("oil", "no_oil", "lookalike")}
+    # Tile-level "false-positive rate" (% of tiles with ANY valid pixel predicted
+    # positive) -- distinct from per_class_mean's pred_positive_fraction, which
+    # averages each tile's *fraction* of positive pixels. A1_dataset_identity/
+    # A6_nodata_masking_baseline's 86.3% lookalike FP figure is this tile-level
+    # rate, not the pixel-level fraction -- kept separate so a caller diffing
+    # against that baseline number compares the same definition, not a
+    # similarly-named but different one.
+    per_class_any_positive = dict.fromkeys(("oil", "no_oil", "lookalike"), 0)
+    all_counts = [0, 0, 0, 0]  # tp, fp, fn, tn
+    oil_counts = [0, 0, 0, 0]
+    n_tiles_total = 0
+    n_tiles_with_oil = 0
+
+    for idx, npz_path in enumerate(npz_paths):
         label = npz_path.stem.split("__", 1)[0]
         data = np.load(npz_path)
         probs, gt, valid = data["probs"], data["gt"], data["valid"]
         for i in range(probs.shape[0]):
-            tiles.append((probs[i].astype(np.float32), gt[i], valid[i], label))
+            p, g, v = probs[i].astype(np.float32), gt[i], valid[i]
+            tp, fp, fn, tn = tile_counts(p, g, threshold, valid_mask=v)
+            n_valid = tp + fp + fn + tn
+            has_oil = (tp + fn) > 0
+            m = counts_to_metrics(tp, fp, fn, tn)
+            m["pred_positive_fraction"] = (tp + fp) / n_valid if n_valid else 0.0
+            m["gt_positive_fraction"] = (tp + fn) / n_valid if n_valid else 0.0
+
+            n_tiles_total += 1
+            all_mean.add(m)
+            all_counts[0] += tp; all_counts[1] += fp; all_counts[2] += fn; all_counts[3] += tn
+            per_class_mean[label].add(m)
+            if (tp + fp) > 0:
+                per_class_any_positive[label] += 1
+            if has_oil:
+                n_tiles_with_oil += 1
+                oil_mean.add(m)
+                oil_counts[0] += tp; oil_counts[1] += fp; oil_counts[2] += fn; oil_counts[3] += tn
+            del p, g, v, m
+        del probs, gt, valid
+        data.close()
+        del data
+        if (idx + 1) % mem_log_every == 0 or (idx + 1) == len(npz_paths):
+            rss_mb = proc.memory_info().rss / (1024 * 1024)
+            print(f"  aggregated {idx + 1}/{len(npz_paths)} images, RSS={rss_mb:.1f}MB")
 
     if len(npz_paths) != len(pairs):
         print(f"WARNING: {len(npz_paths)} cached images found for {len(pairs)} manifest rows -- "
               f"a report built from this is scoring an incomplete validation set. "
               f"(This exact mismatch is what _cache_filename's label prefix is meant to prevent "
               f"going forward; a stale pre-fix cache directory can still show it once.)")
-    return tiles
-
-
-def _mean_of(key: str, metrics_list: list[dict]) -> float | None:
-    vals = [m[key] for m in metrics_list]
-    return float(np.mean(vals)) if vals else None
-
-
-def report_at_threshold(labeled_tiles: list[tuple[np.ndarray, np.ndarray, np.ndarray, str]], threshold: float) -> dict:
-    tiles = [(probs, gt) for probs, gt, _valid, _label in labeled_tiles]
-    valids = [valid for _probs, _gt, valid, _label in labeled_tiles]
-    per_tile = [tile_metrics(probs, gt, threshold, valid_mask=valid) for (probs, gt), valid in zip(tiles, valids)]
-    oil_tiles, oil_valids, oil_metrics = [], [], []
-    for (probs, gt), valid, m in zip(tiles, valids, per_tile):
-        if m["has_oil"]:
-            oil_tiles.append((probs, gt))
-            oil_valids.append(valid)
-            oil_metrics.append(m)
 
     per_class = {}
-    for class_label in ("oil", "no_oil", "lookalike"):
-        class_items = [(probs, gt, valid) for probs, gt, valid, label in labeled_tiles if label == class_label]
-        if not class_items:
-            per_class[class_label] = None
+    for label, running in per_class_mean.items():
+        if running.n == 0:
+            per_class[label] = None
             continue
-        class_metrics = [tile_metrics(probs, gt, threshold, valid_mask=valid) for probs, gt, valid in class_items]
-        per_class[class_label] = {
-            "n_tiles": len(class_items),
-            "pred_positive_fraction": _mean_of("pred_positive_fraction", class_metrics),
-            "gt_positive_fraction": _mean_of("gt_positive_fraction", class_metrics),
-            # for no_oil/lookalike source images every tile is GT-empty by construction,
-            # so IoU/Dice here just report whether the model correctly predicts empty too
-            # (1.0) or hallucinates oil on a clean/lookalike scene (drags toward 0.0) --
-            # the false-positive-rate lens B.3 asks for, not oil-segmentation quality.
-            "iou": _mean_of("iou", class_metrics),
-            "dice": _mean_of("dice", class_metrics),
+        means = running.means()
+        per_class[label] = {
+            "n_tiles": running.n,
+            "tile_level_fp_rate": per_class_any_positive[label] / running.n,
+            **means,
         }
 
     return {
         "threshold": threshold,
         "nodata_masked": True,  # exact-0.0-dB-in-both-bands pixels excluded from every metric below -- see docs/metric_audit.md Finding #12
-        "n_tiles_total": len(tiles),
-        "n_tiles_with_oil": len(oil_tiles),
-        "oil_tiles_per_tile_mean": {
-            "iou": _mean_of("iou", oil_metrics),
-            "dice": _mean_of("dice", oil_metrics),
-            "precision": _mean_of("precision", oil_metrics),
-            "recall": _mean_of("recall", oil_metrics),
-            "pred_positive_fraction": _mean_of("pred_positive_fraction", oil_metrics),
-            "gt_positive_fraction": _mean_of("gt_positive_fraction", oil_metrics),
-        },
-        "oil_tiles_global": aggregate_global(oil_tiles, threshold, valid_masks=oil_valids) if oil_tiles else None,
-        "all_tiles_per_tile_mean": {
-            "iou": _mean_of("iou", per_tile),
-            "dice": _mean_of("dice", per_tile),
-            "precision": _mean_of("precision", per_tile),
-            "recall": _mean_of("recall", per_tile),
-        },
-        "all_tiles_global": aggregate_global(tiles, threshold, valid_masks=valids),
+        "n_tiles_total": n_tiles_total,
+        "n_tiles_with_oil": n_tiles_with_oil,
+        "oil_tiles_per_tile_mean": oil_mean.means(),
+        "oil_tiles_global": counts_to_metrics(*oil_counts) if n_tiles_with_oil else None,
+        "all_tiles_per_tile_mean": all_mean.means(),
+        "all_tiles_global": counts_to_metrics(*all_counts),
         "per_source_class": per_class,
     }
 
@@ -282,8 +304,11 @@ def print_report(report: dict, checkpoint: Path) -> None:
     print(f"\n=== {checkpoint} @ threshold={report['threshold']} ===")
     print(f"tiles: {report['n_tiles_total']} total, {report['n_tiles_with_oil']} with real oil")
     print("oil tiles only, per-tile mean:")
-    print(f"  IoU={otm['iou']:.4f}  Dice={otm['dice']:.4f}  Precision={otm['precision']:.4f}  Recall={otm['recall']:.4f}")
-    print(f"  pred-positive-fraction={otm['pred_positive_fraction']:.4f}  gt-positive-fraction={otm['gt_positive_fraction']:.4f}")
+    if report["n_tiles_with_oil"] == 0:
+        print("  (no oil tiles in this manifest/subset)")
+    else:
+        print(f"  IoU={otm['iou']:.4f}  Dice={otm['dice']:.4f}  Precision={otm['precision']:.4f}  Recall={otm['recall']:.4f}")
+        print(f"  pred-positive-fraction={otm['pred_positive_fraction']:.4f}  gt-positive-fraction={otm['gt_positive_fraction']:.4f}")
     if otg:
         print(f"oil tiles only, global (pixel-accumulated): IoU={otg['iou']:.4f}  Dice={otg['dice']:.4f}  "
               f"Precision={otg['precision']:.4f}  Recall={otg['recall']:.4f}")
@@ -294,7 +319,8 @@ def print_report(report: dict, checkpoint: Path) -> None:
         if stats is None:
             print(f"  {class_label}: no images of this class in the manifest")
         else:
-            print(f"  {class_label} (n={stats['n_tiles']} tiles): pred_positive_fraction={stats['pred_positive_fraction']:.4f}  "
+            print(f"  {class_label} (n={stats['n_tiles']} tiles): tile_level_fp_rate={stats['tile_level_fp_rate']:.4f}  "
+                  f"pred_positive_fraction={stats['pred_positive_fraction']:.4f}  "
                   f"gt_positive_fraction={stats['gt_positive_fraction']:.4f}  IoU={stats['iou']:.4f}  Dice={stats['dice']:.4f}")
 
 
@@ -312,6 +338,13 @@ def main() -> None:
     parser.add_argument("--threshold", type=float, default=0.5, help="single-threshold report; use scripts/sweep_threshold.py for a full sweep")
     parser.add_argument("--cache-dir", type=Path, default=None)
     parser.add_argument("--force-recache", action="store_true")
+    parser.add_argument("--max-images", type=int, default=None,
+                         help="evaluate only the first N manifest images -- for a quick, low-memory check "
+                              "of stream_report's RSS behavior against an already-cached subset before "
+                              "trusting it on the full manifest")
+    parser.add_argument("--mem-log-every", type=int, default=50,
+                         help="print RSS every N images aggregated; lower this for a --max-images verification run "
+                              "so a small subset still yields several readings to confirm memory stays flat")
     args = parser.parse_args()
 
     normalize_fn = None
@@ -333,7 +366,10 @@ def main() -> None:
     print(f"checkpoint: {args.checkpoint} (tag={tag}, channels={channels})")
 
     pairs = load_manifest(args.manifest)
-    print(f"manifest: {len(pairs)} real images ({args.manifest})")
+    if args.max_images is not None:
+        pairs = pairs[:args.max_images]
+    print(f"manifest: {len(pairs)} real images ({args.manifest})" +
+          (f" [truncated to first {args.max_images}]" if args.max_images is not None else ""))
 
     if cache_needs_update(cache_dir, pairs):
         model = load_model_for_inference(args.checkpoint, device, in_channels=len(channels))
@@ -342,8 +378,7 @@ def main() -> None:
     else:
         print(f"using existing cache at {cache_dir} ({len(pairs)} images already cached, all with nodata masks)")
 
-    labeled_tiles = load_cached_tiles_by_label(cache_dir, pairs)
-    report = report_at_threshold(labeled_tiles, args.threshold)
+    report = stream_report(cache_dir, pairs, args.threshold, mem_log_every=args.mem_log_every)
     print_report(report, args.checkpoint)
 
     out_json = cache_dir / "report.json"

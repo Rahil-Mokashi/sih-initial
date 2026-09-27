@@ -28,3 +28,4 @@ pyyaml              # config-driven training (train.py --config configs/*.yaml),
 fastapi             # backend/main.py -- real-data API + upload/inference endpoint for the React dashboard
 uvicorn             # ASGI server for backend/main.py: venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port 8000
 python-multipart    # required by FastAPI's UploadFile (the /api/detect upload endpoint)
+psutil              # RSS memory checks in scripts/evaluate.py's streaming report (verifying it doesn't leak)

@@ -93,6 +93,42 @@ def tile_metrics(probs: np.ndarray, gt: np.ndarray, threshold: float, valid_mask
     }
 
 
+def tile_counts(probs: np.ndarray, gt: np.ndarray, threshold: float, valid_mask: np.ndarray | None = None) -> tuple[int, int, int, int]:
+    """TP/FP/FN/TN for one (probs, gt) tile at one threshold -- the shared
+    counting step both aggregate_global (sums this across many tiles) and
+    scripts/evaluate.py's streaming report (needs per-tile AND running-total
+    counts without holding every tile in memory at once, see that script's
+    stream_report) build on."""
+    pred_b = binarize(probs, threshold)
+    gt_b = gt > 0
+    if valid_mask is not None:
+        pred_b = pred_b[valid_mask]
+        gt_b = gt_b[valid_mask]
+    tp = int(np.logical_and(pred_b, gt_b).sum())
+    fp = int(np.logical_and(pred_b, ~gt_b).sum())
+    fn = int(np.logical_and(~pred_b, gt_b).sum())
+    tn = int(np.logical_and(~pred_b, ~gt_b).sum())
+    return tp, fp, fn, tn
+
+
+def counts_to_metrics(tp: int, fp: int, fn: int, tn: int) -> dict:
+    """IoU/Dice/precision/recall from already-summed TP/FP/FN/TN -- the
+    finalization step shared by aggregate_global (one call, over all tiles)
+    and any streaming/incremental caller that accumulates counts tile-by-tile
+    instead of holding every tile's arrays at once."""
+    union = tp + fp + fn
+    iou = 1.0 if union == 0 else tp / union
+    dice_denom = 2 * tp + fp + fn
+    dice = 1.0 if dice_denom == 0 else 2 * tp / dice_denom
+    precision = 1.0 if (tp + fp) == 0 else tp / (tp + fp)
+    recall = 1.0 if (tp + fn) == 0 else tp / (tp + fn)
+    return {
+        "iou": float(iou), "dice": float(dice),
+        "precision": float(precision), "recall": float(recall),
+        "tp": tp, "fp": fp, "fn": fn, "tn": tn,
+    }
+
+
 def aggregate_global(pairs: list[tuple[np.ndarray, np.ndarray]], threshold: float, valid_masks: list[np.ndarray] | None = None) -> dict:
     """Pixel-accumulated ("global") IoU/Dice/precision/recall over a whole set of
     (probs, gt) tile pairs: sums TP/FP/FN/TN across ALL tiles first, then computes
@@ -108,25 +144,10 @@ def aggregate_global(pairs: list[tuple[np.ndarray, np.ndarray]], threshold: floa
     """
     tp = fp = fn = tn = 0
     for i, (probs, gt) in enumerate(pairs):
-        pred_b = binarize(probs, threshold)
-        gt_b = gt > 0
         vm = valid_masks[i] if valid_masks is not None else None
-        if vm is not None:
-            pred_b = pred_b[vm]
-            gt_b = gt_b[vm]
-        tp += int(np.logical_and(pred_b, gt_b).sum())
-        fp += int(np.logical_and(pred_b, ~gt_b).sum())
-        fn += int(np.logical_and(~pred_b, gt_b).sum())
-        tn += int(np.logical_and(~pred_b, ~gt_b).sum())
-
-    union = tp + fp + fn
-    iou = 1.0 if union == 0 else tp / union
-    dice_denom = 2 * tp + fp + fn
-    dice = 1.0 if dice_denom == 0 else 2 * tp / dice_denom
-    precision = 1.0 if (tp + fp) == 0 else tp / (tp + fp)
-    recall = 1.0 if (tp + fn) == 0 else tp / (tp + fn)
-    return {
-        "iou": float(iou), "dice": float(dice),
-        "precision": float(precision), "recall": float(recall),
-        "tp": tp, "fp": fp, "fn": fn, "tn": tn,
-    }
+        tp_i, fp_i, fn_i, tn_i = tile_counts(probs, gt, threshold, valid_mask=vm)
+        tp += tp_i
+        fp += fp_i
+        fn += fn_i
+        tn += tn_i
+    return counts_to_metrics(tp, fp, fn, tn)
