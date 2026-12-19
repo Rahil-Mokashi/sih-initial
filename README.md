@@ -1,5 +1,7 @@
 # SIH26143 — Oil Spill Detection & Vessel Attribution
 
+[![CI](https://github.com/Rahil-Mokashi/sih-initial/actions/workflows/ci.yml/badge.svg)](https://github.com/Rahil-Mokashi/sih-initial/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Problem statement (NTRO):** detect oil spills in Sentinel-1 SAR satellite imagery, trace
 the spill backward through wind and ocean current data to estimate where and when it
 started, then cross-reference AIS vessel tracking data to produce a **ranked,
