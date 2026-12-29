@@ -67,28 +67,48 @@ exact script used.
 | # | Section | Type | Real duration | Source |
 |---|---|---|---|---|
 | 01 | opening | image | n/a (still) | React app, Evidence Hub page hero + 3 sensor-layer cards |
-| 02 | pipeline_animation | video | 10.68s | standalone HTML, conceptual (unchanged) |
+| 02 | pipeline_animation | video | 12.57s | standalone HTML, conceptual, GSAP entrance+breathing pass (2026-09-29) |
 | 03 | detection | image | n/a (still) | React app, Detection page's Detection & Geometric Characterization panel |
-| 04 | metrics_screen | video | 4.92s | React app, Detection page's Data Provenance panel (see val_dice caveat above) |
+| 04 | metrics_screen | video | 6.12s | React app, Detection page's Data Provenance panel (see val_dice caveat above) |
 | 05 | failure_gallery | image | n/a (still) | worst-case demo tiles, unchanged |
-| 06 | drift_animation | video | 11.88s | React app, Drift Analysis page — real play button, real 50-particle backward-drift animation |
+| 06 | drift_animation | video | 15.80s | React app, Drift Analysis page — real play button, real 50-particle backward-drift animation |
 | 07 | environmental_map | image | n/a (still) | React app, Drift Analysis page with real ERA5 wind-field layer enabled; current-vector sample NOT FOUND (see below) |
-| 07b | investigation_card | video | 5.96s | React app, Attribution page → SANCO SEA's Dossier modal, Attribution Overview tab |
-| 08 | ais_gap_animation | video | 7.00s | React app, Dossier modal's AIS Gap Evidence tab (real "Likely-Intentional AIS Transponder Gap Detected" panel) |
-| 09 | evidence_fusion | video | 7.12s | React app, Evidence Hub page → "Inspect Top Suspect" → Dossier |
+| 07b | investigation_card | video | 6.92s | React app, Attribution page → SANCO SEA's Dossier modal, Attribution Overview tab |
+| 08 | ais_gap_animation | video | 8.83s | React app, Dossier modal's AIS Gap Evidence tab (real "Likely-Intentional AIS Transponder Gap Detected" panel) |
+| 09 | evidence_fusion | video | 13.63s | React app, Evidence Hub page → "Inspect Top Suspect" → Dossier |
 | 10 | vessel_ranking_table | image | n/a (still) | React app, Attribution page's real Ranked Investigation Leads table |
-| 11 | dashboard_walkthrough | video | 9.96s | React app, full real navigation: Detection → Drift Analysis → Attribution → Dossier |
-| 12 | why_candidate | video | 6.40s | React app, Dossier modal's Attribution Overview tab (Forensic Summary & Causal Attribution) |
+| 11 | dashboard_walkthrough | video | 9.52s | React app, full real navigation: Detection → Drift Analysis → Attribution → Dossier (re-recorded post dashboard UI pass) |
+| 12 | why_candidate | video | 5.80s | React app, Dossier modal's Attribution Overview tab (Forensic Summary & Causal Attribution) |
 | 13 | engineering_credibility | **live, presenter-recorded** | n/a | see RECOMMENDATION.md — no clip produced on purpose |
 | 14 | limitations | image | n/a (still) | reuses a 05 image, unchanged |
-| 15 | next_iteration | video | 3.92s | standalone HTML, real LOG.md-sourced statuses (unchanged) |
-| 16 | impact_diagram | video | 3.88s | standalone HTML, conceptual (unchanged) |
-| 17 | final_screen | video | 3.92s | standalone HTML, real Team ID 130028 / Team Name Artic |
+| 15 | next_iteration | video | 5.77s | standalone HTML, real LOG.md-sourced statuses, GSAP pass (2026-09-29) |
+| 16 | impact_diagram | video | 6.43s | standalone HTML, conceptual, GSAP pass (2026-09-29) |
+| 17 | final_screen | video | 5.92s | standalone HTML, real Team ID 130028 / Team Name Artic, GSAP pass (2026-09-29) |
 
-**Total rendered-clip runtime: ~75.6 seconds** against the 4:30 (270s)
-target. Expected, not a shortfall: 6 sections are stills held under
-voiceover at the editor's pacing, and section 13 is a separate
-live-recorded clip of unpredictable length.
+**2026-09-29 update — GSAP "alive" pass + React dashboard UI polish +
+full re-render.** Sections 02/15/16/17 (the only standalone-HTML sections
+left) got GSAP entrance easing, continuous micro-motion, and organic
+stagger timing, then were re-rendered at 1920×1080/60fps. The React
+dashboard (`oil-spill-attribution-system/src/`) got a cosmetic-only pass:
+count-up KPI numbers, a match-score bar that draws itself in, row
+cross-fades on filter/sort, a fixed modal fade-in (`animate-fadeIn` was
+referenced everywhere but never defined), and an AA-contrast fix reusing
+an existing token — no computed value, API call, or filter/sort logic was
+touched, and all real verified numbers (SANCO SEA, 100% match, AIS gap
+167.1h/310.9km, IMO 9204295, val_dice 0.0235) were confirmed unchanged in
+the rendered DOM. Every React-app section (01, 03, 04, 06, 07, 07b, 08,
+09, 10, 11, 12) was then re-recorded against the updated UI at
+1920×1080/60fps. One item was deliberately skipped at the data boundary:
+a "breathing" pulse on the drift ensemble's uncertainty spread was not
+added because that visual is drawn inside `build_map.py`'s own Leaflet
+iframe output, not in React — out of scope for a `src/` UI pass.
+
+**Total rendered-clip runtime: ~97.3 seconds** across the 11 video
+sections above, against the 4:30 (270s) target. Expected, not a
+shortfall: 6 sections are stills held under voiceover at the editor's
+pacing, and section 13 is a separate live-recorded clip of unpredictable
+length — narration length (Phase 4) is what will actually set the stills'
+hold time and the final total.
 
 ## Key findings
 

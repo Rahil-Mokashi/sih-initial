@@ -1,9 +1,34 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { animate } from 'motion';
 import { CaseRecord } from '../types';
 import { CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
 
 interface KpiStripProps {
   currentCase: CaseRecord;
+}
+
+// Counts up from the previous displayed value to the new real value on
+// mount/update -- purely a reveal animation, the number itself is never
+// touched. `decimals` is derived from the target's own string form so the
+// final frame renders byte-identical to the un-animated `{value}` JSX it
+// replaces (e.g. 310.9 -> "310.9", 100 -> "100", never "310.90").
+function AnimatedNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(value);
+  const prevValue = useRef(value);
+  const decimals = Number.isInteger(value) ? 0 : (String(value).split('.')[1]?.length ?? 1);
+
+  useEffect(() => {
+    const controls = animate(prevValue.current, value, {
+      duration: 0.7,
+      ease: 'easeOut',
+      onUpdate: (v) => setDisplay(v),
+      onComplete: () => setDisplay(value),
+    });
+    prevValue.current = value;
+    return () => controls.stop();
+  }, [value]);
+
+  return <>{display.toFixed(decimals)}</>;
 }
 
 export const KpiStrip: React.FC<KpiStripProps> = ({ currentCase }) => {
@@ -53,30 +78,30 @@ export const KpiStrip: React.FC<KpiStripProps> = ({ currentCase }) => {
       <div className="px-4 sm:px-8 py-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Drift Back Distance */}
         <div className="bg-[#efe9de] rounded-lg p-3.5 sm:p-4 border border-[#e6dfd8] shadow-xs flex flex-col justify-between">
-          <p className="text-[11px] font-sans font-semibold tracking-wider text-[#6c6a64] uppercase mb-1">
+          <p className="text-[11px] font-sans font-semibold tracking-wider text-[#54433e] uppercase mb-1">
             Drift Back Distance
           </p>
           <div className="flex items-baseline gap-1.5">
             <span className="font-mono text-2xl sm:text-3xl font-bold text-[#141413]">
-              {environmental.driftBackDistanceKm}
+              <AnimatedNumber value={environmental.driftBackDistanceKm} />
             </span>
-            <span className="font-sans text-sm text-[#6c6a64] font-medium">km</span>
+            <span className="font-sans text-sm text-[#54433e] font-medium">km</span>
           </div>
-          <p className="text-[10px] text-[#6c6a64] mt-1">Satellite Slick → Estimated Origin</p>
+          <p className="text-[10px] text-[#54433e] mt-1">Satellite Slick → Estimated Origin</p>
         </div>
 
         {/* KPI 2: Vessels Evaluated */}
         <div className="bg-[#efe9de] rounded-lg p-3.5 sm:p-4 border border-[#e6dfd8] shadow-xs flex flex-col justify-between">
-          <p className="text-[11px] font-sans font-semibold tracking-wider text-[#6c6a64] uppercase mb-1">
+          <p className="text-[11px] font-sans font-semibold tracking-wider text-[#54433e] uppercase mb-1">
             Vessels Evaluated
           </p>
           <div className="flex items-baseline gap-1.5">
             <span className="font-mono text-2xl sm:text-3xl font-bold text-[#141413]">
-              {environmental.vesselsEvaluated}
+              <AnimatedNumber value={environmental.vesselsEvaluated} />
             </span>
-            <span className="font-sans text-xs text-[#6c6a64]">total candidates</span>
+            <span className="font-sans text-xs text-[#54433e]">total candidates</span>
           </div>
-          <p className="text-[10px] text-[#6c6a64] mt-1">Filtered across temporal search cone</p>
+          <p className="text-[10px] text-[#54433e] mt-1">Filtered across temporal search cone</p>
         </div>
 
         {/* KPI 3: Top Match Score */}
@@ -87,7 +112,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({ currentCase }) => {
           </p>
           <div className="flex items-center gap-2 relative z-10">
             <span className="font-mono text-2xl sm:text-3xl font-bold text-[#0f8378]">
-              {environmental.topMatchScore}%
+              <AnimatedNumber value={environmental.topMatchScore} />%
             </span>
             <span className="flex items-center gap-0.5 text-xs text-[#0f8378] font-medium bg-[#5db872]/20 px-1.5 py-0.5 rounded">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -101,16 +126,20 @@ export const KpiStrip: React.FC<KpiStripProps> = ({ currentCase }) => {
 
         {/* KPI 4: Environmental Disagreement */}
         <div className="bg-[#efe9de] rounded-lg p-3.5 sm:p-4 border border-[#e6dfd8] shadow-xs flex flex-col justify-between">
-          <p className="text-[11px] font-sans font-semibold tracking-wider text-[#6c6a64] uppercase mb-1">
+          <p className="text-[11px] font-sans font-semibold tracking-wider text-[#54433e] uppercase mb-1">
             Environmental Disagreement
           </p>
           <div className="flex items-baseline gap-1.5">
             <span className="font-mono text-2xl sm:text-3xl font-bold text-[#d4a017]">
-              {environmental.environmentalDisagreementKm}
+              {typeof environmental.environmentalDisagreementKm === 'number' ? (
+                <AnimatedNumber value={environmental.environmentalDisagreementKm} />
+              ) : (
+                environmental.environmentalDisagreementKm
+              )}
             </span>
-            <span className="font-sans text-sm text-[#6c6a64]">km</span>
+            <span className="font-sans text-sm text-[#54433e]">km</span>
           </div>
-          <p className="text-[10px] text-[#6c6a64] italic mt-1 truncate" title={environmental.varianceNote}>
+          <p className="text-[10px] text-[#54433e] italic mt-1 truncate" title={environmental.varianceNote}>
             {environmental.varianceNote}
           </p>
         </div>

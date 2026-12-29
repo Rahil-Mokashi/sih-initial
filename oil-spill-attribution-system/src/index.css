@@ -26,6 +26,24 @@
   font-family: 'JetBrains Mono', monospace;
 }
 
+/* Modal mount transition. `animate-fadeIn` is already referenced by every
+   modal (VesselDossierModal, PdfReportModal, HelpCenterModal,
+   SystemStatusModal) but was never defined, so modals were popping in with
+   no transition at all. Defining it here fixes all of them at once. */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-fadeIn {
+  animation: fadeIn 0.18s ease-out;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

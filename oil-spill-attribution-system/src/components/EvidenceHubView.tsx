@@ -67,7 +67,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
               {currentCase.coordinates.lat.toFixed(3)}, {currentCase.coordinates.lng.toFixed(3)}.
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#6c6a64]">
+          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#54433e]">
             <span>Status: {currentCase.detectionStatus}</span>
             <span>Sensor: Sentinel-1</span>
           </div>
@@ -87,7 +87,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
                 ` ERA5 and NCEP/NCAR agree within ${currentCase.environmental.environmentalDisagreementKm} km.`}
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#6c6a64]">
+          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#54433e]">
             <span>Status: {currentCase.driftStatus}</span>
             <span>Sources: ERA5 / NCEP</span>
           </div>
@@ -107,7 +107,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
                 : ` Top match: ${topSuspect.name}.`}
             </p>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#6c6a64]">
+          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#54433e]">
             <span>Top Match: {topSuspect.matchScore}%</span>
             <span>Source: GFW API</span>
           </div>

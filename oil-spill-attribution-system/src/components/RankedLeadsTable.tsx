@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { SuspectVessel } from '../types';
 import { Search, Filter, ArrowUpDown, ExternalLink, Ship, AlertTriangle } from 'lucide-react';
 
@@ -119,11 +120,16 @@ export const RankedLeadsTable: React.FC<RankedLeadsTableProps> = ({
             </tr>
           </thead>
           <tbody className="text-xs divide-y divide-[#e6dfd8] bg-white">
+            <AnimatePresence initial={false}>
             {displayedList.map((v) => {
               const isTop = v.rank === 1;
               return (
-                <tr
+                <motion.tr
                   key={v.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
                   onClick={() => onSelectVessel(v)}
                   className="hover:bg-[#faf9f5] transition-colors cursor-pointer group"
                 >
@@ -151,15 +157,17 @@ export const RankedLeadsTable: React.FC<RankedLeadsTableProps> = ({
                   <td className="py-3.5 px-4 min-w-[140px]">
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-2 bg-[#efeeea] rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all ${
+                        <motion.div
+                          className={`h-full rounded-full ${
                             v.matchScore >= 90
                               ? 'bg-[#5db872]'
                               : v.matchScore >= 70
                               ? 'bg-[#e8a55a]'
                               : 'bg-[#d4a017]'
                           }`}
-                          style={{ width: `${v.matchScore}%` }}
+                          initial={{ width: 0 }}
+                          animate={{ width: `${v.matchScore}%` }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
                         />
                       </div>
                       <span className="font-mono font-bold text-xs text-[#141413]">
@@ -211,9 +219,10 @@ export const RankedLeadsTable: React.FC<RankedLeadsTableProps> = ({
                       <ExternalLink className="w-3.5 h-3.5" />
                     </button>
                   </td>
-                </tr>
+                </motion.tr>
               );
             })}
+            </AnimatePresence>
           </tbody>
         </table>
       </div>

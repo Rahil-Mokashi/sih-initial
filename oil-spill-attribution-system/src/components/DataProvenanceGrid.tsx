@@ -19,7 +19,7 @@ export const DataProvenanceGrid: React.FC<DataProvenanceGridProps> = ({ currentC
         {/* Card 1: Training Dataset */}
         <div className="bg-[#efe9de] border border-[#e6dfd8] rounded-xl p-4 flex flex-col justify-between shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-bold text-[#6c6a64] uppercase tracking-wider">
+            <span className="text-[11px] font-sans font-bold text-[#54433e] uppercase tracking-wider">
               Training Dataset
             </span>
             <Database className="w-4 h-4 text-[#8f482f]" />
@@ -27,7 +27,7 @@ export const DataProvenanceGrid: React.FC<DataProvenanceGridProps> = ({ currentC
           <p className="font-serif text-base sm:text-lg font-bold text-[#141413]">
             {provenance.trainingDataset}
           </p>
-          <p className="text-xs text-[#6c6a64] mt-1.5 font-mono">
+          <p className="text-xs text-[#54433e] mt-1.5 font-mono">
             {provenance.trainingTiles}
           </p>
         </div>
@@ -35,7 +35,7 @@ export const DataProvenanceGrid: React.FC<DataProvenanceGridProps> = ({ currentC
         {/* Card 2: Detection Model */}
         <div className="bg-[#efe9de] border border-[#e6dfd8] rounded-xl p-4 flex flex-col justify-between shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-bold text-[#6c6a64] uppercase tracking-wider">
+            <span className="text-[11px] font-sans font-bold text-[#54433e] uppercase tracking-wider">
               Detection Model
             </span>
             <Cpu className="w-4 h-4 text-[#8f482f]" />
@@ -51,7 +51,7 @@ export const DataProvenanceGrid: React.FC<DataProvenanceGridProps> = ({ currentC
         {/* Card 3: Drift Data */}
         <div className="bg-[#efe9de] border border-[#e6dfd8] rounded-xl p-4 flex flex-col justify-between shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-bold text-[#6c6a64] uppercase tracking-wider">
+            <span className="text-[11px] font-sans font-bold text-[#54433e] uppercase tracking-wider">
               Drift MetOcean Solver
             </span>
             <Wind className="w-4 h-4 text-[#5db8a6]" />
@@ -59,7 +59,7 @@ export const DataProvenanceGrid: React.FC<DataProvenanceGridProps> = ({ currentC
           <p className="font-serif text-base sm:text-lg font-bold text-[#141413]">
             {provenance.driftModels}
           </p>
-          <p className="text-xs text-[#6c6a64] font-mono mt-1.5">
+          <p className="text-xs text-[#54433e] font-mono mt-1.5">
             {provenance.driftLastComputed}
           </p>
         </div>
@@ -67,7 +67,7 @@ export const DataProvenanceGrid: React.FC<DataProvenanceGridProps> = ({ currentC
         {/* Card 4: GFW API Quota */}
         <div className="bg-[#efe9de] border border-[#e6dfd8] rounded-xl p-4 flex flex-col justify-between shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-sans font-bold text-[#6c6a64] uppercase tracking-wider">
+            <span className="text-[11px] font-sans font-bold text-[#54433e] uppercase tracking-wider">
               GFW AIS API Quota
             </span>
             <ShieldCheck className="w-4 h-4 text-[#5db872]" />
@@ -75,7 +75,7 @@ export const DataProvenanceGrid: React.FC<DataProvenanceGridProps> = ({ currentC
           <p className="font-serif text-base sm:text-lg font-bold text-[#0f8378]">
             {provenance.gfwApiQuota}
           </p>
-          <p className="text-xs text-[#6c6a64] font-mono mt-1.5">
+          <p className="text-xs text-[#54433e] font-mono mt-1.5">
             {provenance.gfwRequestsUsed}
           </p>
         </div>

@@ -15,15 +15,16 @@ ROOT = Path(r"D:\sih26143-oil-spill-attribution\demo_video_assets")
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 # (section dir, html filename, wait_ms -- measured from each page's own JS timing, or 4000 for static holds)
+# NOTE: 04/06/08/09's .html sources no longer exist -- those sections became real
+# React-app screen recordings (see 00_README.md), so they were dropped from this
+# job list. Wait times below were re-measured against the GSAP entrance+breathing
+# timing added in the Phase 2 "alive" pass (each includes ~1 full breathing cycle
+# of margin after the last entrance animation settles).
 JOBS = [
-    ("02_pipeline_animation", "pipeline.html", 10600),
-    ("04_metrics_screen", "metrics.html", 4000),
-    ("06_drift_animation", "drift.html", 9600),
-    ("08_ais_gap_animation", "ais_gap.html", 9600),
-    ("09_evidence_fusion", "evidence_fusion.html", 11000),
-    ("15_next_iteration", "next_iteration.html", 4000),
-    ("16_impact_diagram", "impact_diagram.html", 4000),
-    ("17_final_screen", "final_screen.html", 4000),
+    ("02_pipeline_animation", "pipeline.html", 11500),
+    ("15_next_iteration", "next_iteration.html", 4800),
+    ("16_impact_diagram", "impact_diagram.html", 5500),
+    ("17_final_screen", "final_screen.html", 5000),
 ]
 
 results = []
@@ -51,8 +52,8 @@ with sync_playwright() as p:
         shutil.rmtree(video_dir)
 
         mp4_dst = sec_dir / "output.mp4"
-        cmd = [FFMPEG, "-y", "-i", str(webm_dst), "-c:v", "libx264", "-pix_fmt", "yuv420p",
-               "-vf", "scale=1920:1080", str(mp4_dst)]
+        cmd = [FFMPEG, "-y", "-i", str(webm_dst), "-r", "60", "-c:v", "libx264", "-preset", "slow",
+               "-crf", "16", "-pix_fmt", "yuv420p", "-vf", "scale=1920:1080", str(mp4_dst)]
         proc = subprocess.run(cmd, capture_output=True, text=True)
         ok = proc.returncode == 0 and mp4_dst.exists()
         results.append((section, wait_ms, ok, proc.returncode, proc.stderr[-800:] if not ok else ""))

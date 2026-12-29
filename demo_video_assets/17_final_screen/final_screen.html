@@ -11,26 +11,45 @@
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;width:1920px;height:1080px;background:var(--navy-void);
     font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;color:var(--paper);
-    display:flex;align-items:center;justify-content:center;}
-  .card{text-align:center;}
+    display:flex;align-items:center;justify-content:center;position:relative;}
+  .bg-glow{position:absolute;width:1300px;height:1300px;border-radius:50%;
+    background:radial-gradient(circle,rgba(230,162,60,.10) 0%,rgba(230,162,60,0) 62%);
+    pointer-events:none;}
+  .card{text-align:center;position:relative;}
   .eyebrow{font-family:'Consolas',monospace;font-size:18px;letter-spacing:.18em;color:var(--amber);text-transform:uppercase;}
   h1{font-size:52px;margin:14px 0 6px;font-weight:800;}
   .sub{color:var(--fog);font-size:20px;margin-bottom:50px;}
-  .placeholder-box{display:inline-block;border:2px dashed var(--red);border-radius:12px;padding:22px 40px;
-    background:rgba(217,83,79,.08);}
-  .placeholder-box .row{font-family:'Consolas',monospace;font-size:26px;margin:8px 0;color:var(--red);}
+  .placeholder-box{display:inline-block;border:2px solid var(--amber);border-radius:12px;padding:22px 40px;
+    background:rgba(230,162,60,.08);box-shadow:0 16px 40px rgba(0,0,0,.4);}
+  .placeholder-box .row{font-family:'Consolas',monospace;font-size:26px;margin:8px 0;color:var(--amber-bright);}
   .placeholder-box .note{font-family:'Consolas',monospace;font-size:14px;color:var(--fog-dim);margin-top:10px;}
 </style>
 </head>
 <body>
+  <div class="bg-glow" id="bgGlow"></div>
   <div class="card">
-    <div class="eyebrow">SIH26143 &mdash; OIL SPILL DETECTION &amp; VESSEL ATTRIBUTION</div>
-    <h1>Thank You</h1>
-    <div class="sub">National Technical Research Organisation (NTRO)</div>
-    <div class="placeholder-box" style="border-color:var(--amber);background:rgba(230,162,60,.08);">
-      <div class="row" style="color:var(--amber-bright);">TEAM ID: 130028</div>
-      <div class="row" style="color:var(--amber-bright);">TEAM NAME: Artic</div>
+    <div class="eyebrow" id="eyebrow">SIH26143 &mdash; OIL SPILL DETECTION &amp; VESSEL ATTRIBUTION</div>
+    <h1 id="h1">Thank You</h1>
+    <div class="sub" id="sub">National Technical Research Organisation (NTRO)</div>
+    <div class="placeholder-box" id="box">
+      <div class="row">TEAM ID: 130028</div>
+      <div class="row">TEAM NAME: Artic</div>
     </div>
   </div>
+<script src="../vendor/gsap.min.js"></script>
+<script>
+  gsap.to('#bgGlow', {scale: 1.08, duration: 6, ease: 'sine.inOut', repeat: -1, yoyo: true});
+
+  const tl = gsap.timeline();
+  tl.from('#eyebrow', {opacity: 0, y: -18, duration: .55, ease: 'back.out(1.6)'})
+    .from('#h1', {opacity: 0, scale: .8, duration: .7, ease: 'elastic.out(1,0.6)'}, .18)
+    .from('#sub', {opacity: 0, y: 12, duration: .5, ease: 'back.out(1.6)'}, .5)
+    .from('#box', {opacity: 0, y: 34, scale: .9, duration: .75, ease: 'back.out(1.7)'}, .68)
+    .add(() => {
+      // the card has arrived -- give it a slow continuous breathing glow so the final frame isn't a frozen screenshot
+      gsap.to('#box', {boxShadow: '0 0 44px 10px rgba(230,162,60,.45)', duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1});
+      gsap.to('#h1', {y: -4, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1});
+    });
+</script>
 </body>
 </html>

@@ -26,8 +26,8 @@ URL = "http://localhost:3000/"
 
 
 def to_mp4(webm: Path, mp4: Path) -> bool:
-    cmd = [FFMPEG, "-y", "-i", str(webm), "-c:v", "libx264", "-pix_fmt", "yuv420p",
-           "-vf", "scale=1920:1080", str(mp4)]
+    cmd = [FFMPEG, "-y", "-i", str(webm), "-r", "60", "-c:v", "libx264", "-preset", "slow",
+           "-crf", "16", "-pix_fmt", "yuv420p", "-vf", "scale=1920:1080", str(mp4)]
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:
         print("ffmpeg FAILED:", p.stderr[-400:])

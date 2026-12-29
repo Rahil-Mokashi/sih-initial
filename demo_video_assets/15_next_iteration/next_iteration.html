@@ -11,12 +11,15 @@
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;width:1920px;height:1080px;background:var(--navy-void);
-    font-family:'Segoe UI',system-ui,sans-serif;color:var(--paper);overflow:hidden;}
-  .wrap{padding:60px 90px;}
+    font-family:'Segoe UI',system-ui,sans-serif;color:var(--paper);overflow:hidden;position:relative;}
+  .bg-glow{position:absolute;width:1000px;height:1000px;border-radius:50%;
+    background:radial-gradient(circle,rgba(230,162,60,.08) 0%,rgba(230,162,60,0) 65%);
+    top:-250px;right:-250px;pointer-events:none;}
+  .wrap{padding:60px 90px;position:relative;}
   .eyebrow{font-family:'Consolas',monospace;font-size:16px;letter-spacing:.16em;color:var(--amber);text-transform:uppercase;}
   h1{font-size:38px;margin:8px 0 34px;font-weight:800;}
   .item{display:flex;gap:20px;align-items:flex-start;background:var(--navy-panel);border:1px solid var(--line-strong);
-    border-radius:14px;padding:22px 26px;margin-bottom:16px;}
+    border-radius:14px;padding:22px 26px;margin-bottom:16px;box-shadow:0 12px 28px rgba(0,0,0,.32);}
   .badge{font-family:'Consolas',monospace;font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
     padding:6px 14px;border-radius:999px;white-space:nowrap;margin-top:2px;}
   .badge.ruled-out{background:rgba(98,120,141,.25);color:var(--gray);}
@@ -27,9 +30,10 @@
 </style>
 </head>
 <body>
+<div class="bg-glow" id="bgGlow"></div>
 <div class="wrap">
-  <div class="eyebrow">NEXT ITERATION &mdash; REAL STATUS, NOT ASPIRATIONAL</div>
-  <h1>Where each planned improvement actually stands</h1>
+  <div class="eyebrow" id="eyebrow">NEXT ITERATION &mdash; REAL STATUS, NOT ASPIRATIONAL</div>
+  <h1 id="h1">Where each planned improvement actually stands</h1>
 
   <div class="item">
     <div class="badge ruled-out">RULED OUT</div>
@@ -52,5 +56,21 @@
       <div class="d">Current output is explicitly labeled "match score," not confidence -- not calibrated against ground truth.</div></div>
   </div>
 </div>
+<script src="../vendor/gsap.min.js"></script>
+<script>
+  gsap.to('#bgGlow', {x: -60, y: 50, duration: 10, ease: 'sine.inOut', repeat: -1, yoyo: true});
+  gsap.from('#eyebrow', {opacity: 0, y: -14, duration: .5, ease: 'back.out(1.6)'});
+  gsap.from('#h1', {opacity: 0, y: -10, duration: .6, delay: .08, ease: 'back.out(1.6)'});
+
+  const items = gsap.utils.toArray('.item');
+  const delays = [0.28, 0.44, 0.63, 0.86]; // organic, not uniform 0/0.1/0.2/0.3
+  items.forEach((el, idx) => {
+    gsap.from(el, {opacity: 0, x: -46, duration: .7, delay: delays[idx], ease: 'back.out(1.5)'});
+    const badge = el.querySelector('.badge');
+    // each badge settles in with a touch of overshoot, then breathes gently to signal it's a live status, not a screenshot
+    gsap.from(badge, {scale: .6, duration: .5, delay: delays[idx] + .15, ease: 'elastic.out(1,0.5)'});
+    gsap.to(badge, {scale: 1.045, duration: 1.8 + idx * .15, delay: delays[idx] + .7, ease: 'sine.inOut', yoyo: true, repeat: -1});
+  });
+</script>
 </body>
 </html>

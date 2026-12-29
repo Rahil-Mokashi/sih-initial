@@ -15,6 +15,17 @@ interface DriftMapWorkspaceProps {
 // Reimplementing real per-particle Lagrangian tracks as a second,
 // less-verified renderer isn't worth it when a real one already exists and
 // is exercised by the Python dashboard build.
+//
+// SKIPPED (data boundary): the demo-video brief asks for a subtle
+// "breathing" pulse on the particle-ensemble / origin-region spread visual.
+// That spread is drawn inside the iframed document itself (backend
+// src/dashboard/build_map.py's Leaflet HTML, loaded via `currentCase.mapUrl`
+// below), not in this React component -- there is no DOM here to attach a
+// CSS/motion overlay to, and reaching into the iframe's content would mean
+// either scripting into another document's canvas/SVG layer (fragile, and
+// only same-origin-safe by accident of the dev proxy) or editing
+// build_map.py, which is outside src/ and outside this pass's scope. Left
+// as-is; if wanted, it belongs in build_map.py's own Leaflet/JS output.
 export const DriftMapWorkspace: React.FC<DriftMapWorkspaceProps> = ({
   currentCase,
   onSelectVessel,
