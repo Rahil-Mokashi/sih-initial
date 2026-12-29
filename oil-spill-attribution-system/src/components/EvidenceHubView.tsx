@@ -11,6 +11,7 @@ interface EvidenceHubViewProps {
 const BASIS: Record<TimelineEvent['basis'], { label: string; dot: string }> = {
   recorded: { label: 'Recorded in a source dataset', dot: 'bg-ink border-ink' },
   modelled: { label: 'Output of the drift model', dot: 'bg-shallow border-era5' },
+  fictional: { label: 'Invented for the demo', dot: 'bg-buff border-caution' },
   assumed: { label: 'Assumed, not measured', dot: 'bg-card border-magenta border-dashed' },
 };
 
@@ -29,7 +30,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({ currentCase: c
           </div>
           <div>
             <h3 className="font-semibold">Drift model</h3>
-            <p>Traced {c.environmental.driftBackDistanceKm} km back over an assumed {c.hoursBack} h.</p>
+            <p>Traced {c.environmental.driftBackDistanceKm.toFixed(1)} km back over an assumed {c.hoursBack} h.</p>
             {gap != null && <p className="label mt-1">The two wind sources put the origin {gap} km apart.</p>}
           </div>
           <div>
@@ -48,7 +49,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({ currentCase: c
       <section className="card p-4 sm:p-5" aria-labelledby="timeline-title">
         <h2 id="timeline-title" className="font-serif text-xl font-semibold">Timeline</h2>
         <ul className="flex flex-wrap gap-x-5 gap-y-1 mt-1 mb-4">
-          {Object.values(BASIS).map((b) => (
+          {Object.entries(BASIS).filter(([k]) => c.evidenceTimeline.some((e) => e.basis === k)).map(([, b]) => (
             <li key={b.label} className="label flex items-center gap-1.5">
               <span className={`w-3 h-3 rounded-full border-2 ${b.dot}`} aria-hidden />{b.label}
             </li>

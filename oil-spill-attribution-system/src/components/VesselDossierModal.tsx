@@ -33,7 +33,8 @@ export const VesselDossierModal: React.FC<VesselDossierModalProps> = ({ vessel: 
   >
     <div className="space-y-5 text-sm">
       <h2 className="hidden print:block font-serif text-2xl font-semibold">{v.name}: lead {v.rank}, case {currentCase.code}</h2>
-      <LeadCaveat text={currentCase.caveat} />
+      {currentCase.notice && <p className="bg-buff rounded-md px-3 py-2 font-semibold">{currentCase.notice}</p>}
+        <LeadCaveat text={currentCase.caveat} />
       <p className="max-w-[70ch] leading-relaxed">{v.behaviorSummary}</p>
 
       <Block title="How the score adds up"><ScoreParts vessel={v} /></Block>

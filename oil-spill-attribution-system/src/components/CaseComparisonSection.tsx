@@ -25,7 +25,7 @@ export const CaseComparisonSection: React.FC<CaseComparisonSectionProps> = ({ ca
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted">Place</dt><dd>{c.locationName}</dd>
               <dt className="text-muted">Image taken</dt><dd>{c.detectionTime}</dd>
-              <dt className="text-muted">Slick to origin</dt><dd className="num">{c.environmental.driftBackDistanceKm} km</dd>
+              <dt className="text-muted">Slick to origin</dt><dd className="num">{c.environmental.driftBackDistanceKm.toFixed(1)} km</dd>
               <dt className="text-muted">Wind sources differ by</dt><dd className="num">{gap != null ? `${gap} km` : 'one source only'}</dd>
               <dt className="text-muted">Vessels scored</dt><dd className="num">{c.environmental.vesselsEvaluated}</dd>
               <dt className="text-muted">Highest-ranked lead</dt>

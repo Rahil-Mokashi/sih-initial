@@ -33,6 +33,7 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase: c, 
           </p>
         </header>
 
+        {c.notice && <p className="bg-buff rounded-md px-3 py-2 font-semibold">{c.notice}</p>}
         <LeadCaveat text={c.caveat} />
 
         <section>
@@ -45,7 +46,7 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase: c, 
         </section>
 
         <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-y border-rule py-3">
-          <div><dt className="label">Slick to modelled origin</dt><dd className="num font-semibold">{env.driftBackDistanceKm} km</dd></div>
+          <div><dt className="label">Slick to modelled origin</dt><dd className="num font-semibold">{env.driftBackDistanceKm.toFixed(1)} km</dd></div>
           <div>
             <dt className="label">Gap between wind sources</dt>
             <dd className="num font-semibold">{env.environmentalDisagreementKm != null ? `${env.environmentalDisagreementKm} km` : 'One source only'}</dd>

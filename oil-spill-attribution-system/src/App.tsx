@@ -64,7 +64,7 @@ export function App() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(currentCase, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `prototype_case_${currentCase.code}.json`;
+    a.download = `${currentCase.dataMode === 'demo' ? 'demo' : 'prototype'}_case_${currentCase.code}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -95,6 +95,9 @@ export function App() {
           onOpenSystemStatus={() => setDialog('status')}
           onOpenHelp={() => setDialog('help')}
         />
+        {currentCase.notice && (
+          <p role="status" className="flex-none bg-buff border-b border-rule px-4 sm:px-6 py-2 text-sm font-semibold">{currentCase.notice}</p>
+        )}
         <div className="flex flex-col md:flex-row flex-1 min-h-0">
           <Sidebar
             activeTab={activeTab}

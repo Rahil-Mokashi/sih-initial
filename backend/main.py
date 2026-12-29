@@ -26,6 +26,7 @@ Run: venv\\Scripts\\python.exe -m uvicorn backend.main:app --reload --port 8000
 from __future__ import annotations
 
 import base64
+import functools
 import io
 import json
 import sys
@@ -56,6 +57,7 @@ from backend.methodology import (  # noqa: E402
 )
 
 DATA_DIR = REPO_ROOT / "data" / "processed" / "dashboard"
+DEMO_DIR = REPO_ROOT / "demo_data"
 DASHBOARD_OUTPUT_DIR = REPO_ROOT / "src" / "dashboard" / "output"
 DETECTION_OVERLAY_PATH = DATA_DIR / "detection_overlay.png"
 DETECTION_GEOMETRY_PATH = DATA_DIR / "detection_geometry.json"
@@ -88,7 +90,24 @@ app.add_middleware(
 
 
 def _load_json(path: Path) -> dict | None:
-    return json.loads(path.read_text()) if path.exists() else None
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+DEMO_NOTICE = "Demo: drift tracks from the project's real runs; all vessels are fictional."
+
+
+def load_case(case_id: str) -> tuple[dict | None, dict | None, str]:
+    """(drift, ranking, data_mode). Real files win. A case is all real or all
+    demo: if the real drift file is there but its ranking is not, the case has
+    no leads rather than fictional ones."""
+    if case_id not in CASE_IDS:
+        return None, None, "none"
+    slug = _case_slug(case_id)
+    for folder, mode in ((DATA_DIR, "real"), (DEMO_DIR, "demo")):
+        drift = _load_json(folder / f"drift_{slug}.json")
+        if drift is not None:
+            return drift, _load_json(folder / f"vessel_ranking_{slug}.json"), mode
+    return None, None, "none"
 
 
 def adapt_geometry(g: dict | None) -> dict | None:
@@ -116,7 +135,7 @@ def _case_slug(case_id: str) -> str:
 def _fmt_short(iso_ts: str) -> str:
     try:
         dt = datetime.fromisoformat(iso_ts.replace("Z", "+00:00"))
-        return dt.strftime("%b %d, %H:%M UTC")
+        return dt.strftime("%d %b %Y, %H:%M UTC")
     except (ValueError, AttributeError):
         return iso_ts
 
@@ -131,7 +150,7 @@ def _fmt_ago(dt: datetime) -> str:
     return f"{hours / 24:.1f}d ago"
 
 
-def adapt_vessel(v: dict) -> dict:
+def adapt_vessel(v: dict, demo: bool = False) -> dict:
     gap_count = v.get("ais_gap_count") or 0
     gap_intentional = bool(v.get("ais_gap_intentional"))
     at_release = v["time_gap_hours"] == 0
@@ -149,15 +168,15 @@ def adapt_vessel(v: dict) -> dict:
         tags.append("Near origin")
 
     if gap_intentional:
-        ais_status = "Gap GFW marks as likely intentional"
+        ais_status = "Invented gap, marked likely intentional" if demo else "Gap GFW marks as likely intentional"
     elif gap_count > 0:
         ais_status = "Gap, cause unclassified"
     else:
-        ais_status = "No gap found in GFW data"
+        ais_status = "No gap in the demo data" if demo else "No gap found in GFW data"
 
     n_records = v["n_presence_records"]
     summary = (
-        f"{v['ship_name'] or 'Unnamed vessel'} ({v['vessel_type'] or 'type unknown'}) has an AIS "
+        f"{v['ship_name'] or 'Unnamed vessel'} ({(v['vessel_type'] or 'type unknown').replace('_', ' ').lower()}) has an AIS "
         f"presence record {v['distance_km']:.1f} km from the estimated origin, "
         + ("covering" if at_release else f"{v['time_gap_hours']:.1f} h from")
         + f" the assumed release time. It has {n_records} presence record"
@@ -212,7 +231,7 @@ def adapt_vessel(v: dict) -> dict:
     }
 
 
-def build_provenance(prov: dict, drift: dict, ranking: dict | None) -> dict:
+def build_provenance(prov: dict, drift: dict, ranking: dict | None, data_mode: str) -> dict:
     ds = prov.get("dataset")
     if ds:
         training = f"{ds['n_train'] + ds['n_val']} images ({ds['n_train']} train / {ds['n_val']} validation)"
@@ -230,6 +249,11 @@ def build_provenance(prov: dict, drift: dict, ranking: dict | None) -> dict:
         detection_model = f"U-Net + ResNet18, epoch {model['epoch']}"
     b = DETECTION_BASELINE
     fetched = prov.get("last_drift_fetch")
+    demo = data_mode == "demo"
+    if demo:
+        drift_detail = f"Tracks recovered from {drift['recovered_from']}"
+    else:
+        drift_detail = f"Case file written {_fmt_ago(fetched)}" if fetched else "Case file date unknown"
     return {
         "trainingDataset": training,
         "trainingDetail": training_detail,
@@ -239,16 +263,18 @@ def build_provenance(prov: dict, drift: dict, ranking: dict | None) -> dict:
             f"precision {b['precision']:.4f}, recall {b['recall']:.4f}"
         ),
         "driftModel": f"{' and '.join(s['name'] for s in drift['sources'])} wind, HYCOM currents",
-        "driftDetail": f"Case file written {_fmt_ago(fetched)}" if fetched else "Case file date unknown",
-        "aisSource": "Global Fishing Watch presence and gap records",
+        "driftDetail": drift_detail,
+        "aisSource": (
+            "Fictional vessels made by scripts/build_demo_cases.py" if demo
+            else "Global Fishing Watch presence and gap records"
+        ),
         "aisDetail": f"{ranking['n_candidates']} vessels in the search box" if ranking else "No ranking file",
     }
 
 
 def build_case_record(case_id: str) -> dict | None:
     slug = _case_slug(case_id)
-    drift = _load_json(DATA_DIR / f"drift_{slug}.json")
-    ranking = _load_json(DATA_DIR / f"vessel_ranking_{slug}.json")
+    drift, ranking, data_mode = load_case(case_id)
     if drift is None:
         return None
 
@@ -265,7 +291,7 @@ def build_case_record(case_id: str) -> dict | None:
         env_disagreement_km = round(haversine_km(era5_centroid, tuple(ncep["centroid"])), 2)
 
     n_candidates = ranking["n_candidates"] if ranking else 0
-    vessels = [adapt_vessel(v) for v in ranking["ranking"]] if ranking else []
+    vessels = [adapt_vessel(v, data_mode == "demo") for v in ranking["ranking"]] if ranking else []
 
     origin_estimate = ranking["origin_estimate"] if ranking else {
         "lat": era5_centroid[1], "lon": era5_centroid[0], "time_utc": None,
@@ -280,9 +306,8 @@ def build_case_record(case_id: str) -> dict | None:
         f"The {hours_back} h window is an assumption, not a measured release time."
     )
     if vessels:
-        summary += (
-            f" {n_candidates} vessels had AIS records in the search box; the ones shown are leads to check."
-        )
+        kind = "fictional demo vessels" if data_mode == "demo" else "vessels"
+        summary += f" {n_candidates} {kind} had records in the search box; the ones shown are leads to check."
 
     map_file = "map.html" if case_id == CASE_IDS[0] else f"map_{slug}.html"
 
@@ -316,28 +341,31 @@ def build_case_record(case_id: str) -> dict | None:
             "type": "weather",
             "basis": "modelled",
         })
+    ais_source, ais_basis = ("Fictional AIS", "fictional") if data_mode == "demo" else ("GFW AIS", "recorded")
     for v in vessels[:3]:
         if v.get("entryTimestamp"):
             timeline.append({
                 "time": v["entryTimestamp"],
-                "source": "GFW AIS presence",
+                "source": f"{ais_source} presence",
                 "event": f"{v['name']} (rank {v['rank']}) presence record begins, {v['distFromOriginKm']:.1f} km from the origin",
                 "type": "ais",
-                "basis": "recorded",
+                "basis": ais_basis,
             })
         if v["aisGapCount"]:
             hours = f"{v['aisGapHours']:.1f} h " if v["aisGapHours"] is not None else ""
             timeline.append({
                 "time": None,  # the saved gap record has a length but no start time
-                "source": "GFW AIS gap events",
+                "source": f"{ais_source} gap events",
                 "event": f"{v['name']}: {hours}AIS gap somewhere in the search period",
                 "type": "ais",
-                "basis": "recorded",
+                "basis": ais_basis,
             })
     timeline.sort(key=lambda e: (e["time"] is None, e["time"] or ""))
 
     return {
         "id": case_id,
+        "dataMode": data_mode,
+        "notice": DEMO_NOTICE if data_mode == "demo" else None,
         "code": case_id.upper(),
         "name": f"Case {case_id.upper()}",
         "locationName": drift.get("geo_context") or "Unknown location",
@@ -350,7 +378,7 @@ def build_case_record(case_id: str) -> dict | None:
         "summary": summary,
         "caveat": LEAD_CAVEAT,
         "satelliteSensor": "Sentinel-1 SAR",
-        "mapUrl": f"/api/dashboard-static/{map_file}",
+        "mapUrl": f"/api/cases/{case_id}/classic-map" if data_mode == "demo" else f"/api/dashboard-static/{map_file}",
         "coordinates": {"lat": detection_point[1], "lng": detection_point[0]},
         "hoursBack": hours_back,
         "environmental": {
@@ -364,7 +392,7 @@ def build_case_record(case_id: str) -> dict | None:
         "topLead": vessels[0] if vessels else None,
         "rankedCandidates": vessels,
         "nCandidatesTotal": n_candidates,
-        "provenance": build_provenance(gather_provenance(), drift, ranking),
+        "provenance": build_provenance(gather_provenance(), drift, ranking, data_mode),
         "evidenceTimeline": timeline,
     }
 
@@ -376,7 +404,7 @@ def health():
 
 @app.get("/api/methodology")
 def methodology():
-    drift = next((d for d in (_load_json(DATA_DIR / f"drift_{_case_slug(c)}.json") for c in CASE_IDS) if d), None)
+    drift = next((d for d, _, _ in map(load_case, CASE_IDS) if d), None)
     return build_methodology(drift)
 
 
@@ -386,7 +414,8 @@ def status():
     listed as not checked, because the app never contacts them."""
     checks = [
         file_check(f"Case file {cid.upper()}", DATA_DIR / f"drift_{_case_slug(cid)}.json",
-                   "Not here. Run scripts/export_drift_dashboard_data.py")
+                   "No real data here, so this case opens as the demo"
+                   if load_case(cid)[2] == "demo" else "Not here. Run scripts/export_drift_dashboard_data.py")
         for cid in CASE_IDS
     ]
     checks.append(file_check("Detection checkpoint", DETECTION_CHECKPOINT,
@@ -404,8 +433,31 @@ def list_cases():
 def get_case(case_id: str):
     case = build_case_record(case_id)
     if case is None:
-        raise HTTPException(404, f"No real drift/ranking data for case {case_id!r}")
+        raise HTTPException(404, f"No data for case {case_id!r}")
     return case
+
+
+@functools.lru_cache(maxsize=4)
+def _demo_map_html(case_id: str) -> str:
+    """The committed maps show real vessels, so the demo gets its own, drawn
+    by the same builder from demo_data/."""
+    import folium
+    from dashboard.build_map import build_map
+
+    slug = _case_slug(case_id)
+    m = build_map(_load_json(DEMO_DIR / f"drift_{slug}.json"), _load_json(DEMO_DIR / f"vessel_ranking_{slug}.json"))
+    m.get_root().html.add_child(folium.Element(
+        '<div style="position:absolute;bottom:0;left:0;right:0;z-index:1001;background:#fbefd6;color:#1b2a38;'
+        f'padding:6px 12px;font:13px system-ui,sans-serif;">{DEMO_NOTICE}</div>'
+    ))
+    return m.get_root().render()
+
+
+@app.get("/api/cases/{case_id}/classic-map")
+def classic_map(case_id: str):
+    if load_case(case_id)[2] != "demo":
+        raise HTTPException(404, f"No demo map for case {case_id!r}")
+    return HTMLResponse(_demo_map_html(case_id))
 
 
 @app.get("/api/dashboard-static/{filename}")

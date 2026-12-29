@@ -48,11 +48,14 @@ export interface TimelineEvent {
   source: string;
   event: string;
   type: 'sar' | 'ais' | 'drift' | 'weather';
-  basis: 'assumed' | 'modelled' | 'recorded';
+  basis: 'assumed' | 'modelled' | 'recorded' | 'fictional';
 }
 
 export interface CaseRecord {
   id: string;
+  dataMode: 'real' | 'demo';
+  /** Shown wherever demo data is; null for real cases. */
+  notice: string | null;
   code: string;
   name: string;
   locationName: string;
