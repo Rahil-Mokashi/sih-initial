@@ -5,6 +5,7 @@ import { fmtPos, fmtTime, vesselType } from '../lib/format';
 import { Modal } from './Modal';
 import { LeadCaveat } from './LeadCaveat';
 import { ScoreParts } from './ScoreParts';
+import { ForAgainst } from './RankingStability';
 
 interface VesselDossierModalProps {
   vessel: VesselLead;
@@ -36,6 +37,17 @@ export const VesselDossierModal: React.FC<VesselDossierModalProps> = ({ vessel: 
       {currentCase.notice && <p className="bg-buff rounded-md px-3 py-2 font-semibold">{currentCase.notice}</p>}
         <LeadCaveat text={currentCase.caveat} />
       <p className="max-w-[70ch] leading-relaxed">{v.behaviorSummary}</p>
+
+      {v.stability && currentCase.stability && (
+        <Block title="Does it hold up?">
+          <p className="mb-3">
+            In the top {currentCase.stability.topK} in <strong>{v.stability.topCount} of {currentCase.stability.scenarios}</strong> scenarios
+            {' '}({v.stability.topCountWithoutGap} with AIS gaps ignored), usually ranked {v.stability.rankP10} to {v.stability.rankP90},
+            {' '}{currentCase.stability.scope}. This is not a probability.
+          </p>
+          <ForAgainst s={v.stability} />
+        </Block>
+      )}
 
       <Block title="How the score adds up"><ScoreParts vessel={v} /></Block>
 

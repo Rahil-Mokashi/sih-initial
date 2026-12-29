@@ -32,6 +32,31 @@ export interface VesselLead {
   behaviorSummary: string;
   /** [lat, lng], the centre of a GFW grid cell, not a GPS fix. */
   coordinates: [number, number];
+  stability?: LeadStability | null;
+}
+
+/** One lead's results across the stress-test scenarios. Counts, not probabilities. */
+export interface LeadStability {
+  topCount: number;
+  topCountWithoutGap: number;
+  rankP10: number;
+  rankMedian: number;
+  rankP90: number;
+  rankMedianWithoutGap: number;
+  for: string[];
+  against: string[];
+}
+
+export interface CaseStability {
+  scenarios: number;
+  seed: number;
+  topK: number;
+  poolSize: number;
+  scope: string;
+  ranges: Record<string, [number, number]>;
+  hasStableLead: boolean;
+  stableLeadId: string | null;
+  stableLeadName: string | null;
 }
 
 export interface GeometricCharacterization {
@@ -81,6 +106,7 @@ export interface CaseRecord {
   topLead: VesselLead | null;
   rankedCandidates: VesselLead[];
   nCandidatesTotal: number;
+  stability: CaseStability | null;
   provenance: {
     trainingDataset: string;
     trainingDetail: string;

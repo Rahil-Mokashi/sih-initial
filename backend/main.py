@@ -43,6 +43,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT))
 
 from attribution.score_vessels import GAP_ANY_BONUS, GAP_INTENTIONAL_BONUS, score_terms  # noqa: E402
+from attribution.stability import explain, pool_from_ranking, stress_test  # noqa: E402
 from common.geo import haversine_km  # noqa: E402
 from dashboard.build_dashboard import (  # noqa: E402
     CASE_IDS,
@@ -272,6 +273,31 @@ def build_provenance(prov: dict, drift: dict, ranking: dict | None, data_mode: s
     }
 
 
+def add_stability(drift: dict, ranking: dict, vessels: list[dict]) -> dict | None:
+    """Puts each lead's stress-test result on the lead and returns the case summary."""
+    pool, scope = pool_from_ranking(ranking)
+    result = stress_test(drift, pool)
+    if not result["vessels"]:
+        return None
+    for v in vessels:
+        row = result["vessels"].get(v["id"])
+        v["stability"] = row and {
+            "topCount": row["top_count"], "topCountWithoutGap": row["top_count_without_gap"],
+            "rankP10": row["rank_p10"], "rankMedian": row["rank_median"], "rankP90": row["rank_p90"],
+            "rankMedianWithoutGap": row["rank_median_without_gap"],
+            **explain(row, result["scenarios"]),
+        }
+    stable = result["stable_lead"]
+    return {
+        "scenarios": result["scenarios"], "seed": result["seed"], "topK": result["top_k"],
+        "poolSize": result["pool_size"], "scope": scope, "ranges": result["ranges"],
+        "hasStableLead": stable is not None,
+        "stableLeadId": stable,
+        # Can be outside the saved leads: those come from the main ranking.
+        "stableLeadName": next((v["name"] for v in vessels if v["id"] == stable), stable),
+    }
+
+
 def build_case_record(case_id: str) -> dict | None:
     slug = _case_slug(case_id)
     drift, ranking, data_mode = load_case(case_id)
@@ -292,6 +318,8 @@ def build_case_record(case_id: str) -> dict | None:
 
     n_candidates = ranking["n_candidates"] if ranking else 0
     vessels = [adapt_vessel(v, data_mode == "demo") for v in ranking["ranking"]] if ranking else []
+
+    stability = add_stability(drift, ranking, vessels) if ranking else None
 
     origin_estimate = ranking["origin_estimate"] if ranking else {
         "lat": era5_centroid[1], "lon": era5_centroid[0], "time_utc": None,
@@ -392,6 +420,7 @@ def build_case_record(case_id: str) -> dict | None:
         "topLead": vessels[0] if vessels else None,
         "rankedCandidates": vessels,
         "nCandidatesTotal": n_candidates,
+        "stability": stability,
         "provenance": build_provenance(gather_provenance(), drift, ranking, data_mode),
         "evidenceTimeline": timeline,
     }

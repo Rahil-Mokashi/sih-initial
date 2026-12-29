@@ -31,6 +31,12 @@ export const TopLeadPanel: React.FC<TopLeadPanelProps> = ({ currentCase, onOpenD
         </p>
       </div>
       <LeadCaveat text={currentCase.caveat} />
+      {lead.stability && currentCase.stability && (
+        <p className="text-sm">
+          In the top {currentCase.stability.topK} in <strong>{lead.stability.topCount} of {currentCase.stability.scenarios}</strong> stress-test scenarios
+          {lead.stability.topCountWithoutGap !== lead.stability.topCount && `, or ${lead.stability.topCountWithoutGap} with AIS gaps ignored`}.
+        </p>
+      )}
       <ScoreParts vessel={lead} />
       <dl className="text-sm space-y-2 border-t border-rule pt-3">
         <div>

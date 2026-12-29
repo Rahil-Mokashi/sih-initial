@@ -84,3 +84,17 @@ def test_demo_map_has_demo_vessels_only(client):
     html = client.get("/api/cases/ow-0001/classic-map").text
     assert main.DEMO_NOTICE in html and "Demo Vessel" in html
     assert "Vessel A" not in html
+
+
+def test_demo_cases_show_both_stress_test_outcomes(client):
+    one, two = client.get("/api/cases").json()
+    assert one["stability"]["scenarios"] == 500 and one["stability"]["poolSize"] == 60
+    assert one["stability"]["scope"] == "among all 60 vessels scored"
+    assert one["stability"]["stableLeadId"] == "DEMO-0007" and one["topLead"]["id"] != "DEMO-0007"
+    assert two["stability"]["hasStableLead"] is False
+    assert all(v["stability"]["against"] for v in two["rankedCandidates"][:3])
+
+
+def test_real_file_without_a_pool_says_so(client, tmp_path):
+    write_case(tmp_path, [vessel(1), vessel(2)])
+    assert client.get("/api/cases/ow-0001").json()["stability"]["scope"] == "among the 2 saved leads"

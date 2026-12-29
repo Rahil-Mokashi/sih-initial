@@ -7,6 +7,7 @@ import { Sidebar } from './components/Sidebar';
 import { KpiStrip } from './components/KpiStrip';
 import { DriftMapWorkspace } from './components/DriftMapWorkspace';
 import { TopLeadPanel } from './components/TopLeadPanel';
+import { RankingStability } from './components/RankingStability';
 import { RankedLeadsTable } from './components/RankedLeadsTable';
 import { SarDetectionModule } from './components/SarDetectionModule';
 import { CaseComparisonSection } from './components/CaseComparisonSection';
@@ -80,6 +81,7 @@ export function App() {
     />
   );
   const comparison = <CaseComparisonSection cases={cases} currentCaseId={currentCase.id} onSelectCase={selectCase} />;
+  const stability = <RankingStability currentCase={currentCase} onOpenDossier={setDossier} />;
   const provenance = <DataProvenanceGrid currentCase={currentCase} />;
   const topLead = <TopLeadPanel currentCase={currentCase} onOpenDossier={setDossier} />;
 
@@ -116,6 +118,7 @@ export function App() {
                       <DriftMapWorkspace currentCase={currentCase} />
                       {topLead}
                     </div>
+                    {stability}
                     {leads}
                     {comparison}
                     {provenance}
@@ -124,7 +127,7 @@ export function App() {
                 {activeTab === 'attribution' && (
                   <>
                     <div className="flex flex-col lg:flex-row gap-5 items-start">
-                      <div className="flex-1 min-w-0 w-full">{leads}</div>
+                      <div className="flex-1 min-w-0 w-full space-y-5">{stability}{leads}</div>
                       {topLead}
                     </div>
                     {comparison}

@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react';
 import type { CaseRecord } from '../types';
 import { fmtPos, timeGap } from '../lib/format';
 import { Modal } from './Modal';
+import { stabilityVerdict } from './RankingStability';
 import { LeadCaveat } from './LeadCaveat';
 
 interface PdfReportModalProps {
@@ -56,6 +57,11 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase: c, 
 
         <section>
           <h3 className="font-serif text-lg font-semibold">Leads to check</h3>
+          {c.stability && (
+            <p className="mb-2">
+              <strong>Stress test: {stabilityVerdict(c.stability)}</strong>, out of {c.stability.scenarios}, {c.stability.scope}. The assumption ranges were chosen by hand, so these counts are not probabilities.
+            </p>
+          )}
           <p className="label mb-2">
             The {c.rankedCandidates.length} best-fitting of {c.nCandidatesTotal} vessels scored. Lower scores fit better. Scores are not calibrated and are not probabilities.
           </p>
@@ -70,6 +76,12 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase: c, 
                   MMSI {v.mmsi || 'not given'}, IMO {v.imo || 'not given'}, flag {v.flag || 'not given'}. {v.distFromOriginKm.toFixed(1)} km from origin, {timeGap(v.timeGapHours)}.
                 </p>
                 <p>{v.behaviorSummary}</p>
+                {v.stability && c.stability && (
+                  <p>
+                    Top {c.stability.topK} in {v.stability.topCount} of {c.stability.scenarios} scenarios.
+                    {v.stability.against.length > 0 && ` Against: ${v.stability.against.join('; ')}.`}
+                  </p>
+                )}
               </li>
             ))}
           </ol>
