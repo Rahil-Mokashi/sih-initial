@@ -1,4 +1,4 @@
-import type { CaseRecord, DetectionDemoResult, DetectionUploadResult, Methodology, SystemStatus } from '../types';
+import type { CaseRecord, CaseTracks, DetectionDemoResult, DetectionUploadResult, Methodology, SystemStatus } from '../types';
 
 // Proxied to backend/main.py by vite.config.ts. For a build served elsewhere,
 // set VITE_API_BASE.
@@ -18,6 +18,7 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export const fetchCases = () => getJson<CaseRecord[]>('/api/cases');
+export const fetchTracks = (caseId: string) => getJson<CaseTracks>(`/api/cases/${caseId}/tracks`);
 export const fetchMethodology = () => getJson<Methodology>('/api/methodology');
 export const fetchStatus = () => getJson<SystemStatus>('/api/status');
 export const fetchDetectionDemo = () => getJson<DetectionDemoResult>('/api/detection/demo');

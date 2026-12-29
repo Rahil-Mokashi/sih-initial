@@ -466,6 +466,29 @@ def get_case(case_id: str):
     return case
 
 
+@app.get("/api/cases/{case_id}/tracks")
+def case_tracks(case_id: str):
+    """Every particle as one path of hourly [lon, lat] points, from hours_back
+    before the image to hours_forward after it."""
+    drift, _, _ = load_case(case_id)
+    if drift is None:
+        raise HTTPException(404, f"No data for case {case_id!r}")
+    back, forward = drift["hours_back"], drift.get("hours_forward") or 0
+    sources = []
+    for s in drift["sources"]:
+        # Both halves start at the image time; keep that point once.
+        ahead = s.get("forecast_tracks") or [t[:1] for t in s["tracks"]]
+        sources.append({"name": s["name"], "paths": [b[::-1] + f[1:] for b, f in zip(s["tracks"], ahead)]})
+    box = drift.get("detection_bbox")
+    return {
+        "imageTime": drift["detection_time_utc"],
+        "hoursBack": back,
+        "hoursForward": forward if all(s.get("forecast_tracks") for s in drift["sources"]) else 0,
+        "slickBox": [box["lon_range"][0], box["lat_range"][0], box["lon_range"][1], box["lat_range"][1]] if box else None,
+        "sources": sources,
+    }
+
+
 @functools.lru_cache(maxsize=4)
 def _demo_map_html(case_id: str) -> str:
     """The committed maps show real vessels, so the demo gets its own, drawn

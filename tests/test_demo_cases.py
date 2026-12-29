@@ -98,3 +98,14 @@ def test_demo_cases_show_both_stress_test_outcomes(client):
 def test_real_file_without_a_pool_says_so(client, tmp_path):
     write_case(tmp_path, [vessel(1), vessel(2)])
     assert client.get("/api/cases/ow-0001").json()["stability"]["scope"] == "among the 2 saved leads"
+
+
+@pytest.mark.parametrize("slug,case_id", [("ow0001", "ow-0001"), ("ow0002", "ow-0002")])
+def test_track_endpoint_ends_match_the_case_file(client, slug, case_id):
+    t = client.get(f"/api/cases/{case_id}/tracks").json()
+    assert (t["hoursBack"], t["hoursForward"]) == (24, 24)
+    for got, saved in zip(t["sources"], load("drift", slug)["sources"], strict=True):
+        assert {len(p) for p in got["paths"]} == {49}
+        assert [p[0] for p in got["paths"]] == saved["final_positions"]
+        assert [p[-1] for p in got["paths"]] == saved["forecast_final_positions"]
+        assert [p[24] for p in got["paths"]] == [q[0] for q in saved["tracks"]]

@@ -188,3 +188,13 @@ export interface DetectionUploadResult {
   originalSize: [number, number];
   note: string;
 }
+
+/** GET /api/cases/{id}/tracks. Each path is hourly [lon, lat] points, from
+    hoursBack before the image to hoursForward after it. */
+export interface CaseTracks {
+  imageTime: string;
+  hoursBack: number;
+  hoursForward: number;
+  slickBox: [west: number, south: number, east: number, north: number] | null;
+  sources: { name: string; paths: [number, number][][] }[];
+}

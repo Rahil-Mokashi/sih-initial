@@ -115,7 +115,13 @@ export function App() {
                 {activeTab === 'drift' && (
                   <>
                     <div className="flex flex-col lg:flex-row gap-5 items-stretch">
-                      <DriftMapWorkspace currentCase={currentCase} />
+                      <DriftMapWorkspace
+                        key={currentCase.id}
+                        currentCase={currentCase}
+                        selectedId={selectedId}
+                        onSelectVessel={(v) => setSelectedId(v.id)}
+                        onOpenDossier={setDossier}
+                      />
                       {topLead}
                     </div>
                     {stability}

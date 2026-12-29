@@ -7,24 +7,30 @@
     "dev": "vite --port=3000 --host=127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host=127.0.0.1",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "coastline": "node scripts/clip_coastline.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^6.0.1",
     "@fontsource/ibm-plex-sans": "^6.0.1",
     "@fontsource/source-serif-4": "^6.0.2",
+    "d3-polygon": "^3.0.2",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.14",
+    "@types/d3-polygon": "^3.0.2",
     "@types/node": "^22.14.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^5.0.4",
     "tailwindcss": "^4.1.14",
+    "topojson-client": "^3.1.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "world-atlas": "^2.0.2"
   }
 }
