@@ -7,10 +7,48 @@ the spill backward through wind and ocean current data to estimate where and whe
 started, then cross-reference AIS vessel tracking data to produce a **ranked,
 evidence-backed list of vessels to check — not a single verdict.**
 
-> For day-to-day project state, read [`LOG.md`](LOG.md) (what was done, session by
-> session) and [`DECISIONS.md`](DECISIONS.md) (why, with tradeoffs) — this README is
-> the "how do I run this" reference, those two are the "what's actually true right now"
-> reference. They're kept current; this file may lag behind the latest session.
+> A ranked lead is not evidence of guilt. The source may be a vessel not on the list.
+
+![Drift map and highest-ranked lead, demo data with fictional vessels](docs/images/drift.png)
+
+## Start the demo
+
+Needs Python 3.10+ and Node 20.19+ (or 22.12+). No API keys, GPU or dataset. A fresh clone
+opens two cases: the drift tracks come from this project's real runs, and every vessel is
+fictional.
+
+**Linux or macOS**
+```
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements-demo.txt
+(cd oil-spill-attribution-system && npm ci)
+python -m uvicorn backend.main:app --port 8000        # terminal 1, from the repo root
+cd oil-spill-attribution-system && npm run dev        # terminal 2
+```
+
+**Windows**
+```
+python -m venv venv
+venv\Scripts\pip.exe install -r requirements-demo.txt
+cd oil-spill-attribution-system
+npm ci
+cd ..
+venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
+rem in a second terminal, from the repo root:
+cd oil-spill-attribution-system
+npm run dev
+```
+
+Open http://localhost:3000. There is no login, so keep both servers on localhost.
+
+- **Drift**: both wind sources' particles from the assumed release to a 24 h forecast
+- **Leads**: the ranking, and a stress test of how often each lead stays near the top when the assumptions change
+- **Evidence**: a timeline marking what was recorded, modelled or assumed
+- **Detection**: the detector's error rates, and stored tiles with the failures first
+
+![Stress test on a demo case where no lead is stable](docs/images/stress-test.png)
+
+> [`LOG.md`](LOG.md) records what was done and [`DECISIONS.md`](DECISIONS.md) records why.
 
 ## What this project does
 
@@ -19,10 +57,17 @@ Sentinel-1 imagery; a physics-based drift model (ERA5/NCEP wind + HYCOM currents
 Ekman deflection) runs that detection backward in time to estimate where and when the
 spill started; that origin estimate is cross-referenced against real AIS vessel traffic
 (Global Fishing Watch) to produce a ranked, evidence-backed list of vessels to check; the dashboard
-presents all of it together. **Honestly: detection is still being tuned** — the current
-best real held-out oil-tiles-only IoU is **0.1056** (precision **0.1383** — it
-over-triggers on lookalikes/clean ocean more than it should; see
-[`docs/metric_audit.md`](docs/metric_audit.md) and `LOG.md` for the full diagnosis).
+presents all of it together. 
+
+**The detector is weak.** At threshold 0.35 on 386 validation images, with nodata masked:
+
+| Oil-tile IoU | Precision | Recall | Lookalike tiles with a false alarm | Clean-ocean tiles with a false alarm |
+|---:|---:|---:|---:|---:|
+| 0.1056 | 0.1383 | 0.4800 | 86.3% | 62.4% |
+
+Source: [`reports/phaseA/A6_nodata_masking_baseline.md`](reports/phaseA/A6_nodata_masking_baseline.md).
+A second round of training on Band 2 is in progress; its evidence is not committed yet.
+
 **The dashboard's two case studies (ow-0001, ow-0002) run on separate, time-anchored
 real data** (a real historical detection coordinate/timestamp, real drift/AIS results
 computed for that specific case) — detection does not yet feed the drift/attribution
@@ -51,47 +96,24 @@ SAR image  ──▶  detection model  ──▶  slick mask  ──▶  geometr
 
 Each stage is real and independently runnable — see below.
 
-## Running the demo
+## Other ways to run it
 
-### Option A (primary): the React app + FastAPI backend
+**With real cases.** Run the drift and attribution stages below. They write to
+`data/processed/dashboard/`, and the app uses those files in place of the demo, case by case.
+A real case shows real ship names: anonymise anything that leaves the room.
 
-`oil-spill-attribution-system/` (frontend) + `backend/main.py` (its API). Two
-terminals, both from the repo root:
+**With the detector.** Put the checkpoint at
+`checkpoints/baseline_epoch39/unet_resnet18_epoch39.pt` and install PyTorch (below). A
+checkpoint trained on other bands needs a JSON file of the same name beside it, for example
+`{"bands": [2], "normalization_db": [[-30, -10]], "threshold": 0.35}` with its own values.
 
-```
-# Terminal 1 — backend on :8000 (serves real data from data/processed/dashboard/*.json,
-# checkpoint metadata, and a real detection-inference upload endpoint)
-venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
-
-# Terminal 2 — frontend on :3000 (proxies /api/* to the backend above; no API key
-# needed -- the Gemini dependency in package.json is an unused AI-Studio-template
-# leftover, unused by any real code path)
-cd oil-spill-attribution-system
-npm run dev
-```
-
-Open `http://localhost:3000/`. **What you should see**: real case data, not
-placeholders — real coordinates, real vessel names,
-real AIS-gap evidence text, a rendered drift map. Confirmed working end-to-end this
-session, including both export buttons ("Export Case File" → a real populated JSON
-download, "Generate PDF Report" → a real populated PDF). One known rough edge: the
-PDF/print output shows the dimmed dashboard bleeding through faintly behind the report
-modal (cosmetic, not broken).
-
-### Option B (fallback): the static dashboard
-
-`src/dashboard/output/index.html` — no server process required, no `npm install`, just
-open the file directly in a browser (or serve it — `venv\Scripts\python.exe -m
-http.server 8001 --directory src\dashboard\output`, then open
-`http://localhost:8001/index.html`). **Use this if Option A hits any environment issue
-right before presenting** (a broken `npm install`, a port conflict, etc.) — it's kept
-fully intact specifically as a zero-dependency fallback and needs no server-side setup
-at all. See the "Dashboard" section below for how to rebuild it from scratch.
+**Without a server.** `src/dashboard/output_anon/index.html` is the older static dashboard
+with vessel names removed. Open it in a browser. Its maps load Leaflet and tiles from the internet.
 
 ## Prerequisites
 
 - **Python 3.10+** (developed/tested on 3.10.10). Check: `python --version`.
-- **Node.js 18+** and **npm** (developed/tested on Node 22.18, npm 10.9). Check:
+- **Node.js 20.19+ or 22.12+** and **npm** (Vite 6 and its React plugin need it). Check:
   `node --version && npm --version`.
 - **GDAL: no separate system install needed.** `rasterio`'s Windows/Linux/Mac wheels
   (installed via `requirements.txt` below) ship their own bundled GDAL — confirmed on
@@ -159,13 +181,16 @@ GFW_API_TOKEN=your-global-fishing-watch-token
 /data/processed       despeckled/tiled data, checkpoints, dashboard JSON (gitignored)
 /src/detection         SAR preprocessing + segmentation model + training loop + mask geometry
 /src/drift              backward (hindcast) + forward (forecast) drift/advection (wind + currents)
-/src/attribution        AIS scoring (proximity, timing, trajectory, AIS-gap behavior) and ranking
+/src/attribution        AIS scoring and ranking, plus the ranking stress test (stability.py)
 /src/dashboard           builds the real dashboard (map + panels)
+/backend                 FastAPI app: cases, tile upload, review log
+/oil-spill-attribution-system   React app
+/demo_data               two demo cases with fictional vessels (scripts/build_demo_cases.py)
 /src/common              tiny shared utilities (geo math, vessel-identity anonymization)
 /scripts                 one-off scripts: downloads, sanity checks, orchestration
 /tests                   pytest suite (pure-logic pieces -- see "Tests" below)
 /notebooks                exploration / debugging (currently empty)
-/docs                     (currently empty)
+/docs                     metric audit, live-pipeline plan, Colab notes, presentation audit
 ```
 
 ## Running each stage
@@ -276,8 +301,9 @@ deflection rotation, mask geometry) and specifically regression-tests `cycle_and
 tau=24 rounding edge case, which was a real bug hit during development — see
 DECISIONS.md "Drift model approach". Doesn't cover the network-dependent code (data
 downloads, HYCOM/ERA5/GFW fetches) or model training — those are exercised for real by
-the scripts above instead. 28 tests as of the last update (22 original + 6 for
-`src/detection/geometry.py`).
+the scripts above instead. The backend, demo data, stress test, upload checks and review log
+are covered too. `test_dataset.py` and `test_losses.py` need PyTorch. CI runs the Python tests
+and the frontend type-check and build on every push to main and every pull request.
 
 ## Current status
 
@@ -287,7 +313,7 @@ set), the drift model in BOTH directions (Ekman-corrected backward hindcast and 
 forecast, validated on two independent real cases against both ERA5 and NCEP/NCAR wind),
 real geometric mask characterization, GFW API integration with real proximity + timing +
 trajectory + AIS-gap-behavioral scoring against the FULL candidate pool (not a
-pre-filtered subset), a 28-test pytest suite, an anonymized-build mode for anything that
+pre-filtered subset), a pytest suite, an anonymized-build mode for anything that
 leaves the room, a print-to-PDF report export, and a dashboard with real drift-animation
 playback (both track directions), wind-vector overlay, data-provenance panel,
 sortable/expandable vessel ranking, geometric-characterization panel, and a multi-case
@@ -307,6 +333,9 @@ and the dashboard's detection panel gets the improved checkpoint swapped in. Ful
   physics, opposite time direction), so forecast uncertainty compounds the same way
   hindcast uncertainty does.
 - Ocean currents: HYCOM barotropic (depth-averaged) velocity, not true 0m surface velocity.
+- The release time is assumed to be 24 h before the image; it is not estimated. The stress test
+  varies it from 6 to 24 h, over ranges that were chosen, not measured.
+- A vessel that sent no AIS cannot appear in the ranking.
 - Attribution scoring weights (proximity, timing, and the AIS-gap behavioral bonus) are a
   documented first pass, not calibrated against any labeled ground truth — no such labeled
   "this vessel caused this spill" dataset exists for this problem, so this is a permanent,

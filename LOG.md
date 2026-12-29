@@ -2320,3 +2320,34 @@ actually differs -- epoch budget (39 vs 10), the pre-LR-scheduler-pivot
 training regime, or something else entirely -- remains open.
 
 **No new training run started.**
+
+
+## 2026-12-30: App rebuilt around honest claims, demo mode and a ranking stress test
+
+No training was run, and no model result was changed or added.
+
+**Done**
+- Every statement about the method on screen now comes from the Python constants through
+  `/api/methodology`. Removed: invented service latencies and quota, OpenDrift and wave-drift
+  claims, a 72 h window and 10,000 particles, agency letterhead and classification marks, the
+  "Verified" badge and the interception button. Ranked vessels are called leads.
+- `demo_data/`: a fresh clone opens two cases. Drift tracks are recovered from the committed
+  `output_anon` maps; the 60 vessels per case are fictional.
+- `src/attribution/stability.py`: 500-scenario ranking stress test. See DECISIONS.md.
+- Native SVG drift map that works offline, replacing the framed Leaflet page.
+- Upload limits, a checkpoint sidecar for bands and normalisation, and an append-only review
+  log in SQLite.
+
+**Checked, on Linux with Python 3.13 and Node 22**
+- `python -m pytest -q tests --ignore tests/test_dataset.py --ignore tests/test_losses.py`:
+  115 passed. The two ignored files need PyTorch, which could not be installed there, so
+  they were **not run**. A real forward pass through `/api/detect` was not run either; its
+  tests replace the model.
+- `npm run lint`, `npm run build`: pass. `npm audit`: 0 vulnerabilities.
+- 500 scenarios on 1,000 synthetic vessels: under 1 s.
+
+**Open**
+- The videos and screenshots in `demo_video_assets/` still show the old app and its claims,
+  and `_record_react_app.py` targets the old screens.
+- `src/dashboard/output/` still holds real ship names beside "suspect" wording. The builder's
+  wording is changed; the pages need rebuilding from the real data.

@@ -68,12 +68,11 @@ SAR image → detection model → oil mask → geometric characterization
   sortable/expandable vessel ranking cards (with AIS-gap evidence as an always-visible
   flag, not buried), a multi-case comparison table, and a print-to-PDF report export
   (browser-native, no new dependency).
-- **Test suite**: 28 passing pytest tests covering the pure-logic pieces (geo math, GFW
-  scoring, bbox rasterization, Ekman rotation, mask geometry, a real regression test for a
-  rounding bug hit during development).
-
-## What's still weak (the honest gap)
-
+- **Test suite**: pytest covers the pure-logic pieces, the demo data, the ranking stress test,
+  the API and the review log; CI also type-checks and builds the frontend
+- **React app and FastAPI backend**: open on a fresh clone with two demo cases (real drift
+  tracks, fictional vessels), a native drift map, a stress test of the ranking over 500
+  scenarios, stored detector failures, and an append-only SQLite review log
 - **Detection model** (SAR image → oil mask): a U-Net + ResNet18 encoder (ImageNet-
   pretrained). Real story, including a real mid-course correction: raw training-loop
   `val_dice` plateaued near 0.022-0.0235, which looked like a broken model (below a
@@ -105,7 +104,10 @@ SAR image → detection model → oil mask → geometric characterization
 
 ## Key numbers as of this summary
 
-- Detection: best real held-out oil-tiles-only IoU **0.1057** (val set, threshold 0.35)
+- Detection: current baseline, nodata-masked on all 386 validation images: oil-tile IoU
+  **0.1056**, precision 0.1383, recall 0.4800, with a false alarm on 86.3% of lookalike and
+  62.4% of clean-ocean tiles (`reports/phaseA/A6_nodata_masking_baseline.md`)
+- Detection, earlier figure: best real held-out oil-tiles-only IoU **0.1057** (val set, threshold 0.35)
   from the original/best checkpoint — also 0.1645 on the actual Part III test set at an
   earlier evaluation (threshold 0.18). Three loss/sampling variants tried and confirmed
   *worse* by real threshold-swept evaluation, not just guessed at. Currently retraining

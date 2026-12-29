@@ -26,6 +26,7 @@ folium              # real Leaflet map for the dashboard (src/dashboard/build_ma
 pytest              # test suite, see tests/
 pyyaml              # config-driven training (train.py --config configs/*.yaml), see Phase 1 docs
 fastapi             # backend/main.py -- real-data API + upload/inference endpoint for the React dashboard
-uvicorn             # ASGI server for backend/main.py: venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port 8000
+uvicorn             # ASGI server for backend/main.py: python -m uvicorn backend.main:app --port 8000
 python-multipart    # required by FastAPI's UploadFile (the /api/detect upload endpoint)
 psutil              # RSS memory checks in scripts/evaluate.py's streaming report (verifying it doesn't leak)
+httpx               # FastAPI's test client, for tests/test_api.py
