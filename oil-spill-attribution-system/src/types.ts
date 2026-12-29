@@ -1,47 +1,37 @@
-export interface SuspectVessel {
+// A vessel worth checking. Every field comes from backend/main.py's
+// adapt_vessel(); values the GFW access tier does not return (owner, length,
+// speed, course) are left out rather than guessed.
+export interface VesselLead {
   id: string;
   rank: number;
   name: string;
   mmsi: string;
   imo: string;
   flag: string;
-  countryCode: string;
   vesselType: string;
+  /** (1 - rawScore) as a percentage. Uncalibrated; never a probability. */
   matchScore: number;
-  rawScore?: number;
+  /** distanceTerm + timeTerm - gapBonus, floored at 0. Lower is a closer fit. */
+  rawScore: number;
+  distanceTerm: number;
+  timeTerm: number;
+  gapBonus: number;
+  scoreCapped: boolean;
   distFromOriginKm: number;
   timeGapHours: number;
   aisStatus: string;
-  aisGapIntentional?: boolean;
-  aisGapHours?: number;
-  unaccountedMovementKm?: number;
-  closestApproachKm: number;
+  aisGapCount: number;
+  aisGapIntentional: boolean;
+  aisGapHours: number | null;
+  aisGapDistanceKm: number | null;
+  closestApproachKm: number | null;
   gfwPresenceRecords: number;
-  // Not returned by the GFW presence API this pipeline actually calls --
-  // left optional rather than fabricated. See VesselDossierModal's
-  // "Vessel Identity" tab, which only renders fields that are present.
-  speedKnots?: number;
-  draftMeters?: number;
-  lengthMeters?: number;
-  destination?: string;
-  owner?: string;
-  evidenceDate?: string;
   entryTimestamp?: string;
   exitTimestamp?: string;
-  lastSeenTime: string;
   evidenceTags: string[];
   behaviorSummary: string;
-  coordinates: [number, number]; // [lat, lng] -- GFW's grid-cell centroid at the requested spatial resolution, not an exact GPS fix
-  historicalPath: { time: string; lat: number; lng: number; isDark?: boolean; speed?: number }[];
-  // Real pipeline (src/attribution/score_vessels.py) does not compute
-  // per-sensor corroboration percentages -- omitted rather than invented.
-  // Kept optional so any leftover mock fixture still type-checks.
-  sensorCorroboration?: {
-    sarWakeAlignment: number;
-    windDataCorrelation: number;
-    trajectoryConsistency: number;
-    approachConfidence: number;
-  };
+  /** [lat, lng], the centre of a GFW grid cell, not a GPS fix. */
+  coordinates: [number, number];
 }
 
 export interface GeometricCharacterization {
@@ -51,42 +41,14 @@ export interface GeometricCharacterization {
   orientationDeg: number;
   elongation: number;
   connectedComponents: number;
-  groundTruthAreaPx?: number;
-  groundTruthDimensions?: string;
-  groundTruthOrientation?: string;
-  groundTruthElongation?: string;
 }
 
-export interface EnvironmentalData {
-  driftBackDistanceKm: number;
-  vesselsEvaluated: number;
-  topMatchScore: number;
-  // Only populated when both ERA5 and NCEP/NCAR wind sources are present
-  // for this case (src/dashboard/build_dashboard.py's own wind_compare_stat
-  // has the same "only if both sources exist" condition).
-  environmentalDisagreementKm?: number;
-  varianceNote?: string;
-  // Real per-source wind speed/heading isn't surfaced by
-  // src/drift/wind_era5.py / wind_ncep.py in a form the dashboard reads
-  // today (only per-source origin centroids) -- left optional rather than
-  // fabricated.
-  oceanCurrentSpeedMs?: number;
-  oceanCurrentHeadingDeg?: number;
-  windSpeedMs?: number;
-  windHeadingDeg?: number;
-  era5OriginCoords?: [number, number];
-  ncepOriginCoords?: [number, number];
-  consensusOriginCoords: [number, number];
-  detectionCoords: [number, number];
-}
-
-export interface DriftParticle {
-  id: number;
-  x: number; // percentage 0-100
-  y: number; // percentage 0-100
-  timeOffset: number; // -72 to 0
-  weight: number;
-  model: 'ERA5' | 'HYCOM' | 'NCEP';
+export interface TimelineEvent {
+  time: string | null;
+  source: string;
+  event: string;
+  type: 'sar' | 'ais' | 'drift' | 'weather';
+  basis: 'assumed' | 'modelled' | 'recorded';
 }
 
 export interface CaseRecord {
@@ -97,68 +59,97 @@ export interface CaseRecord {
   region: string;
   detectionTime: string;
   originEstimatedTime: string;
-  status: 'In Progress' | 'Confirmed' | 'Review Required';
-  detectionStatus: 'Confirmed' | 'In Progress' | 'Validating';
-  driftStatus: 'Confirmed' | 'Simulating' | 'Pending';
-  attributionStatus: 'In Progress' | 'Ranked' | 'Verified';
+  slickSource: string;
   summary: string;
+  caveat: string;
   satelliteSensor: string;
-  sarTileUrl: string;
-  sarMaskUrl: string;
-  mapBgUrl: string;
-  // Real Leaflet/folium drift map for this case (src/dashboard/build_map.py's
-  // map.html / map_{case}.html), served by the backend for an <iframe>.
   mapUrl: string;
-  coordinates: {
-    lat: number;
-    lng: number;
+  coordinates: { lat: number; lng: number };
+  hoursBack: number;
+  environmental: {
+    driftBackDistanceKm: number;
+    vesselsEvaluated: number;
+    /** Null unless the case has both wind sources. */
+    environmentalDisagreementKm: number | null;
+    era5OriginCoords: [number, number];
+    ncepOriginCoords: [number, number] | null;
+    detectionCoords: [number, number];
   };
-  environmental: EnvironmentalData;
-  // Real per-case slick geometry isn't produced by this pipeline yet --
-  // data/processed/dashboard/detection_geometry.json is a single global
-  // demo tile's ground-truth/prediction comparison, not specific to any
-  // drift case. See DetectionDemoResult below for that real (but
-  // case-independent) data instead. Kept optional so a future per-case
-  // detection pipeline can populate it without a type change.
-  geometry?: GeometricCharacterization;
-  topSuspect: SuspectVessel;
-  rankedCandidates: SuspectVessel[];
+  topLead: VesselLead | null;
+  rankedCandidates: VesselLead[];
   nCandidatesTotal: number;
   provenance: {
     trainingDataset: string;
-    trainingTiles: string;
+    trainingDetail: string;
     detectionModel: string;
-    detectionValDice: string;
-    driftModels: string;
-    driftLastComputed: string;
-    gfwApiQuota: string;
-    gfwRequestsUsed: string;
+    detectionDetail: string;
+    driftModel: string;
+    driftDetail: string;
+    aisSource: string;
+    aisDetail: string;
   };
-  evidenceTimeline: {
-    time: string;
-    source: string;
-    event: string;
-    type: 'sar' | 'ais' | 'drift' | 'weather';
-    confidence: 'high' | 'medium' | 'critical';
-  }[];
+  evidenceTimeline: TimelineEvent[];
 }
 
 export type ActiveTab = 'detection' | 'drift' | 'attribution' | 'evidence';
 
-// The one real (but case-independent) detection example the pipeline has
-// pre-rendered: data/processed/dashboard/{detection_overlay.png,
-// detection_geometry.json}, produced by scripts/render_detection_overlay.py
-// against the real trained checkpoint on a held-out Zenodo Part III tile.
+/** GET /api/methodology: constants read from the Python modules themselves. */
+export interface Methodology {
+  drift: {
+    available: boolean;
+    windagePct?: number;
+    deflectionDeg?: number;
+    integration?: string;
+    waveDrift?: boolean;
+    hoursBack: number | null;
+    hoursForward: number | null;
+    particles: number | null;
+    windSources: string[];
+  };
+  scoring: {
+    distanceWeight: number;
+    timeWeight: number;
+    distanceScaleKm: number;
+    timeScaleHours: number;
+    gapIntentionalBonus: number;
+    gapAnyBonus: number;
+    searchPaddingDeg: number;
+    dateWindowDays: number;
+    calibrated: boolean;
+  };
+  detection: {
+    iou: number;
+    precision: number;
+    recall: number;
+    lookalikeFalseAlarmPct: number;
+    cleanOceanFalseAlarmPct: number;
+    threshold: number;
+    validationImages: number;
+    source: string;
+  };
+  caveat: string;
+}
+
+export interface StatusCheck {
+  name: string;
+  state: 'ok' | 'missing' | 'not_checked';
+  detail: string;
+}
+
+export interface SystemStatus {
+  checks: StatusCheck[];
+  external: StatusCheck[];
+}
+
+/** One pre-rendered held-out tile; not tied to either drift case. */
 export interface DetectionDemoResult {
-  demoImage: string;
-  overlayUrl: string;
+  demoImage: string | null;
+  overlayUrl: string | null;
   groundTruth: GeometricCharacterization | null;
   prediction: GeometricCharacterization | null;
   checkpoint: string | null;
 }
 
-// Response shape for POST /api/detect (the upload feature): a real
-// forward pass of an uploaded SAR tile through the trained checkpoint.
 export interface DetectionUploadResult {
   overlayPngBase64: string;
   geometry: GeometricCharacterization;

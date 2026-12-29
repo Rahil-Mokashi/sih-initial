@@ -135,6 +135,14 @@ def time_gap_hours(origin_time: datetime, entry: datetime, exit: datetime) -> fl
     return min(abs((origin_time - entry).total_seconds()), abs((origin_time - exit).total_seconds())) / 3600.0
 
 
+def score_terms(distance_km: float, gap_hours: float) -> tuple[float, float]:
+    """The two weighted parts that add up to `score`: (distance, time)."""
+    return (
+        DISTANCE_WEIGHT * min(distance_km / DISTANCE_SCALE_KM, 1.0),
+        TIME_WEIGHT * min(gap_hours / TIME_SCALE_HOURS, 1.0),
+    )
+
+
 def score_vessels(origin: tuple[float, float], origin_time: datetime, records: list[dict]) -> list[VesselScore]:
     best_by_vessel: dict[str, VesselScore] = {}
 
@@ -151,9 +159,7 @@ def score_vessels(origin: tuple[float, float], origin_time: datetime, records: l
         dist_km = haversine_km(origin, (r["lon"], r["lat"]))
         gap_h = time_gap_hours(origin_time, entry, exit_)
 
-        norm_dist = min(dist_km / DISTANCE_SCALE_KM, 1.0)
-        norm_time = min(gap_h / TIME_SCALE_HOURS, 1.0)
-        score = DISTANCE_WEIGHT * norm_dist + TIME_WEIGHT * norm_time
+        score = sum(score_terms(dist_km, gap_h))
 
         candidate = VesselScore(
             vessel_id=vessel_id,

@@ -48,8 +48,8 @@ export const SarDetectionModule: React.FC<SarDetectionModuleProps> = ({ currentC
     try {
       const result = await uploadForDetection(file);
       setUploadResult(result);
-    } catch (err: any) {
-      setUploadError(err.message ?? String(err));
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : String(err));
     } finally {
       setUploading(false);
     }
@@ -60,9 +60,10 @@ export const SarDetectionModule: React.FC<SarDetectionModuleProps> = ({ currentC
       {/* Section Header */}
       <div className="border-b border-[#e6dfd8] pb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#141413]">
-            Detection & Geometric Characterization
-          </h3>
+          <h2 className="font-serif text-xl font-semibold">Slick detection</h2>
+          <p className="label mt-1 max-w-[70ch]">
+            {currentCase.provenance.detectionDetail}. It marks most lookalike tiles as oil, so treat every result as a candidate.
+          </p>
         </div>
         <span className="text-xs font-mono bg-[#efeeea] px-2.5 py-1 rounded text-[#141413] border border-[#e6dfd8]">
           Sensor: {currentCase.satelliteSensor}
@@ -73,7 +74,7 @@ export const SarDetectionModule: React.FC<SarDetectionModuleProps> = ({ currentC
       <div className="bg-[#1f1e1b] rounded-xl p-4 sm:p-5 border border-[#484644] shadow-md">
         <div className="flex items-center gap-2 mb-3">
           <UploadCloud className="w-4 h-4 text-[#ffb59d]" />
-          <h4 className="font-sans font-bold text-sm text-[#faf9f5]">Upload a SAR Tile for Real Detection</h4>
+          <h4 className="font-sans font-bold text-sm text-[#faf9f5]">Run the model on a SAR tile</h4>
         </div>
         <p className="text-xs text-[#cac6c2] mb-3">
           Runs an actual forward pass through the trained checkpoint. Best results with a calibrated Sigma0-dB
@@ -138,7 +139,7 @@ export const SarDetectionModule: React.FC<SarDetectionModuleProps> = ({ currentC
           <div className="flex justify-between items-center mb-3">
             <div className="flex items-center gap-2">
               <Satellite className="w-4 h-4 text-[#ffb59d]" />
-              <h4 className="font-sans font-bold text-sm text-[#faf9f5]">Pre-rendered Demo (Held-out Test Tile)</h4>
+              <h4 className="font-sans font-bold text-sm text-[#faf9f5]">One held-out test tile</h4>
             </div>
             {demo?.checkpoint && (
               <span className="bg-[#e8a55a] text-[#141413] font-mono text-[10px] uppercase font-bold px-2 py-0.5 rounded">
@@ -151,16 +152,19 @@ export const SarDetectionModule: React.FC<SarDetectionModuleProps> = ({ currentC
           {demo?.overlayUrl ? (
             <img src={demo.overlayUrl} alt="SAR tile, ground truth, and predicted mask" className="w-full rounded-lg" />
           ) : (
-            !demoError && <p className="text-xs text-[#cac6c2]">Loading demo…</p>
+            !demoError && (
+              <p className="text-xs text-[#cac6c2]">
+                {demo ? 'No example tile in this copy. scripts/render_detection_overlay.py makes one.' : 'Loading…'}
+              </p>
+            )
           )}
           <p className="text-[11px] text-[#cac6c2] mt-3">
-            Real Zenodo Part III (held-out test set) tile, never seen during training -- see
-            scripts/render_detection_overlay.py. Not specific to case {currentCase.code}.
+            A tile from the Zenodo Part III test set, not used in training. It is not from case {currentCase.code}.
           </p>
         </div>
 
         <div className="flex flex-col gap-3">
-          <GeometryCells label="Real Ground Truth (Zenodo mask)" g={demo?.groundTruth} />
+          <GeometryCells label="Hand-drawn mask (Zenodo)" g={demo?.groundTruth} />
           <GeometryCells label="Model Prediction" g={demo?.prediction} />
           <p className="text-[11px] text-[#6c6a64] italic">
             Pixel units only -- this dataset's Sentinel-1 product type/ground resolution isn't documented by its

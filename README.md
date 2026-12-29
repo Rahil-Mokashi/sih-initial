@@ -5,7 +5,7 @@
 **Problem statement (NTRO):** detect oil spills in Sentinel-1 SAR satellite imagery, trace
 the spill backward through wind and ocean current data to estimate where and when it
 started, then cross-reference AIS vessel tracking data to produce a **ranked,
-evidence-backed list of suspect vessels — not a single verdict.**
+evidence-backed list of vessels to check — not a single verdict.**
 
 > For day-to-day project state, read [`LOG.md`](LOG.md) (what was done, session by
 > session) and [`DECISIONS.md`](DECISIONS.md) (why, with tradeoffs) — this README is
@@ -18,7 +18,7 @@ SAR detection (a U-Net + ResNet18 segmentation model) finds candidate oil slicks
 Sentinel-1 imagery; a physics-based drift model (ERA5/NCEP wind + HYCOM currents +
 Ekman deflection) runs that detection backward in time to estimate where and when the
 spill started; that origin estimate is cross-referenced against real AIS vessel traffic
-(Global Fishing Watch) to produce a ranked, evidence-backed suspect list; the dashboard
+(Global Fishing Watch) to produce a ranked, evidence-backed list of vessels to check; the dashboard
 presents all of it together. **Honestly: detection is still being tuned** — the current
 best real held-out oil-tiles-only IoU is **0.1056** (precision **0.1383** — it
 over-triggers on lookalikes/clean ocean more than it should; see
@@ -45,7 +45,7 @@ SAR image  ──▶  detection model  ──▶  slick mask  ──▶  geometr
                           (Global Fishing Watch, full candidate pool)
                                           │
                                           ▼
-                ranked, evidence-backed suspect list (proximity, timing,
+                ranked, evidence-backed vessels to check (proximity, timing,
                     trajectory, behavioral anomaly all shown separately)
 ```
 
@@ -71,7 +71,7 @@ npm run dev
 ```
 
 Open `http://localhost:3000/`. **What you should see**: real case data, not
-placeholders — real coordinates, real vessel names (e.g. "SANCO SEA", IMO 9204295),
+placeholders — real coordinates, real vessel names,
 real AIS-gap evidence text, a rendered drift map. Confirmed working end-to-end this
 session, including both export buttons ("Export Case File" → a real populated JSON
 download, "Generate PDF Report" → a real populated PDF). One known rough edge: the

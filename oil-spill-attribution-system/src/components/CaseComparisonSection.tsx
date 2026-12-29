@@ -1,6 +1,5 @@
 import React from 'react';
-import { CaseRecord } from '../types';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import type { CaseRecord } from '../types';
 
 interface CaseComparisonSectionProps {
   cases: CaseRecord[];
@@ -8,92 +7,33 @@ interface CaseComparisonSectionProps {
   onSelectCase: (id: string) => void;
 }
 
-export const CaseComparisonSection: React.FC<CaseComparisonSectionProps> = ({
-  cases,
-  currentCaseId,
-  onSelectCase,
-}) => {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-serif text-xl font-bold text-[#141413]">
-          Case Comparison Matrix
-        </h3>
-        <span className="text-xs font-mono text-[#6c6a64]">
-          {cases.length} Registered Cases
-        </span>
-      </div>
-
-      <div className="overflow-x-auto bg-[#faf9f5] border border-[#e6dfd8] rounded-xl shadow-xs">
-        <table className="w-full text-left border-collapse whitespace-nowrap">
-          <thead>
-            <tr className="bg-[#f5f0e8] border-b border-[#e6dfd8] text-[11px] font-sans font-bold text-[#6c6a64] uppercase tracking-wider">
-              <th className="py-3 px-4 sm:px-6">Case</th>
-              <th className="py-3 px-4">Region / Location</th>
-              <th className="py-3 px-4">Detection Time</th>
-              <th className="py-3 px-4">Detection → Origin</th>
-              <th className="py-3 px-4">ERA5 vs NCEP Disagreement</th>
-              <th className="py-3 px-4">Vessels Evaluated</th>
-              <th className="py-3 px-4 sm:px-6">Top Suspect</th>
-              <th className="py-3 px-4 text-right">Switch</th>
-            </tr>
-          </thead>
-          <tbody className="text-xs divide-y divide-[#e6dfd8]">
-            {cases.map((c) => {
-              const isActive = c.id === currentCaseId;
-              return (
-                <tr
-                  key={c.id}
-                  onClick={() => onSelectCase(c.id)}
-                  className={`cursor-pointer transition-colors ${
-                    isActive
-                      ? 'bg-[#e8e0d2] font-semibold'
-                      : 'hover:bg-[#efe9de] bg-white'
-                  }`}
-                >
-                  <td className="py-3.5 px-4 sm:px-6 font-mono font-bold text-sm text-[#8f482f]">
-                    {c.code}
-                  </td>
-                  <td className="py-3.5 px-4 text-[#141413]">
-                    {c.locationName}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-[#6c6a64]">
-                    {c.detectionTime}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-[#141413]">
-                    {c.environmental.driftBackDistanceKm} km
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-[#d4a017]">
-                    {c.environmental.environmentalDisagreementKm} km
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-[#141413]">
-                    {c.environmental.vesselsEvaluated}
-                  </td>
-                  <td className="py-3.5 px-4 sm:px-6">
-                    <span className="font-serif font-bold text-[#141413]">
-                      {c.topSuspect.name}
-                    </span>
-                    <span className="font-mono ml-2 font-bold text-[#0f8378]">
-                      {c.topSuspect.matchScore}%
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    {isActive ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#8f482f] bg-[#8f482f]/10 px-2 py-0.5 rounded font-bold">
-                        <CheckCircle2 className="w-3 h-3" /> Active
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-[#6c6a64] hover:text-[#8f482f]">
-                        Load <ArrowRight className="w-3 h-3" />
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+export const CaseComparisonSection: React.FC<CaseComparisonSectionProps> = ({ cases, currentCaseId, onSelectCase }) => (
+  <section className="card overflow-hidden" aria-labelledby="compare-title">
+    <h2 id="compare-title" className="font-serif text-xl font-semibold px-4 sm:px-5 py-3">Both cases side by side</h2>
+    <div className="grid md:grid-cols-2 border-t border-rule divide-y md:divide-y-0 md:divide-x divide-rule">
+      {cases.map((c) => {
+        const active = c.id === currentCaseId;
+        const gap = c.environmental.environmentalDisagreementKm;
+        return (
+          <div key={c.id} className={`p-4 sm:p-5 ${active ? 'bg-shallow/40' : ''}`}>
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <h3 className="font-semibold">{c.code}</h3>
+              {active
+                ? <span className="label">Open now</span>
+                : <button onClick={() => onSelectCase(c.id)} className="btn-quiet">Open case</button>}
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-muted">Place</dt><dd>{c.locationName}</dd>
+              <dt className="text-muted">Image taken</dt><dd>{c.detectionTime}</dd>
+              <dt className="text-muted">Slick to origin</dt><dd className="num">{c.environmental.driftBackDistanceKm} km</dd>
+              <dt className="text-muted">Wind sources differ by</dt><dd className="num">{gap != null ? `${gap} km` : 'one source only'}</dd>
+              <dt className="text-muted">Vessels scored</dt><dd className="num">{c.environmental.vesselsEvaluated}</dd>
+              <dt className="text-muted">Highest-ranked lead</dt>
+              <dd>{c.topLead ? `${c.topLead.name}, score ${c.topLead.rawScore.toFixed(3)}` : 'No ranking file'}</dd>
+            </dl>
+          </div>
+        );
+      })}
     </div>
-  );
-};
+  </section>
+);

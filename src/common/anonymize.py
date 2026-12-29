@@ -1,8 +1,8 @@
 """
 Vessel-identity anonymization for public-facing dashboard/map builds.
 
-THOR FREYJA and ALAWAD1 (the real top suspects in ow-0001/ow-0002) are
-real, identifiable ships. Naming them as "suspects" in a spill is a real
+The highest-ranked leads in ow-0001/ow-0002 are real, identifiable ships.
+Naming them beside a spill is a real
 reputational exposure for a real company's real vessel if it leaves the
 judging room via a deck, recording, or screenshot -- even though the
 attribution methodology is explicit that this is a ranked lead, not a
