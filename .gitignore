@@ -14,3 +14,6 @@ data/processed/
 # the binaries are large and belong on Drive/local disk, not git; MANIFEST.json
 # (sha256 + config) is the part that's actually meant to be versioned.
 checkpoints/**/*.pt
+
+# local review log, see backend/reviews.py
+data/reviews.sqlite3*

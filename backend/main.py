@@ -1,40 +1,30 @@
 """
 Backend API for the React dashboard (oil-spill-attribution-system/).
 
-This does NOT replace src/dashboard/build_dashboard.py's static HTML build
-(kept as-is, still useful for a no-JS-server snapshot) -- it's a second,
-live consumer of the exact same real data files that script already reads:
-data/processed/dashboard/{drift,vessel_ranking}_*.json,
-detection_overlay.png, detection_geometry.json, plus the real trained
-detection checkpoint for the new upload/inference feature the mock React
-app never had.
+Reads the case files the pipeline writes to data/processed/dashboard/, or the
+fictional-vessel cases in demo_data/ when those are missing. Every value is
+read from a file or computed from one; what the pipeline does not produce is
+left out. src/dashboard/build_dashboard.py is a second, static view of the
+same files.
 
-Every field this API returns is either read straight from one of those
-real files, computed with the same real math build_dashboard.py already
-uses (haversine distance, gather_provenance()), or -- for the upload
-endpoint -- produced by an actual forward pass through a real trained
-checkpoint via src/detection/inference.py. Fields the underlying pipeline
-doesn't produce (per-vessel length/draft/speed/owner, sensor-corroboration
-percentages, per-case slick geometry) are omitted rather than invented --
-see oil-spill-attribution-system/src/types.ts for where each optional
-field is documented as such.
+    backend/methodology.py  what the app says about its own method
+    backend/detect.py       tile upload and stored detection examples
+    backend/reviews.py      the review log
 
-Run: venv\\Scripts\\python.exe -m uvicorn backend.main:app --reload --port 8000
-(from the repo root, so `backend` and `src` are both importable.)
+Run from the repo root: python -m uvicorn backend.main:app --port 8000
+There is no login. Keep it on localhost.
 """
 
 from __future__ import annotations
 
-import base64
 import functools
-import io
 import json
+import os
 import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
-import numpy as np
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
@@ -49,6 +39,8 @@ from dashboard.build_dashboard import (  # noqa: E402
     CASE_IDS,
     gather_provenance,
 )
+from backend import detect, reviews  # noqa: E402
+from backend.detect import adapt_geometry  # noqa: E402
 from backend.methodology import (  # noqa: E402
     DETECTION_BASELINE,
     LEAD_CAVEAT,
@@ -63,31 +55,32 @@ DASHBOARD_OUTPUT_DIR = REPO_ROOT / "src" / "dashboard" / "output"
 DETECTION_OVERLAY_PATH = DATA_DIR / "detection_overlay.png"
 DETECTION_GEOMETRY_PATH = DATA_DIR / "detection_geometry.json"
 
-# Real trained checkpoint used for the upload/inference endpoint -- the same
-# validated one scripts/render_detection_overlay.py uses for the pre-rendered
-# demo (checkpoints/baseline_epoch39/). Was pointed at
-# data/processed/checkpoints/best_unet_resnet18.pt, an unverified epoch-44+
-# continuation run -- the same stale-checkpoint bug already fixed in
-# render_detection_overlay.py, found again here while building demo video
-# assets and fixed the same way. Override with DETECTION_CHECKPOINT env var.
-import os  # noqa: E402
-
-DETECTION_CHECKPOINT = Path(
-    os.environ.get(
-        "DETECTION_CHECKPOINT",
-        str(REPO_ROOT / "checkpoints" / "baseline_epoch39" / "unet_resnet18_epoch39.pt"),
-    )
-)
-
 app = FastAPI(title="SIH26143 Oil Spill Attribution API")
 
-# Permissive CORS for local dev only (Vite on :3000 talking to this on :8000).
+# Only the local app may call this API from a browser. Override with a
+# comma-separated ALLOWED_ORIGINS.
+ALLOWED_ORIGINS = os.environ.get(
+    "ALLOWED_ORIGINS",
+    ",".join(f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (3000, 8000)),
+).split(",")
+
+
+@app.middleware("http")
+async def refuse_foreign_writes(request: Request, call_next):
+    """CORS hides replies from other sites but lets simple form posts through,
+    and there is no login here to stop them."""
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD", "OPTIONS") and origin and origin not in ALLOWED_ORIGINS:
+        return JSONResponse({"detail": "Requests from other sites are not allowed"}, status_code=403)
+    return await call_next(request)
+
+
+app.add_middleware(detect.UploadLimit)
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
 )
+app.include_router(detect.router)
+app.include_router(reviews.router)
 
 
 def _load_json(path: Path) -> dict | None:
@@ -109,24 +102,6 @@ def load_case(case_id: str) -> tuple[dict | None, dict | None, str]:
         if drift is not None:
             return drift, _load_json(folder / f"vessel_ranking_{slug}.json"), mode
     return None, None, "none"
-
-
-def adapt_geometry(g: dict | None) -> dict | None:
-    """detection/geometry.py's characterize_mask() returns Python
-    snake_case keys (area_px, n_components, length_px, ...) -- the React
-    app's GeometricCharacterization type is camelCase, so this is the one
-    conversion point both /api/detection/demo and /api/detect route through
-    rather than leaving each caller to remember the mapping."""
-    if g is None:
-        return None
-    return {
-        "areaPx": g["area_px"],
-        "lengthPx": g["length_px"],
-        "widthPx": g["width_px"],
-        "orientationDeg": g["orientation_deg"],
-        "elongation": g["elongation"],
-        "connectedComponents": g["n_components"],
-    }
 
 
 def _case_slug(case_id: str) -> str:
@@ -447,8 +422,9 @@ def status():
                    if load_case(cid)[2] == "demo" else "Not here. Run scripts/export_drift_dashboard_data.py")
         for cid in CASE_IDS
     ]
-    checks.append(file_check("Detection checkpoint", DETECTION_CHECKPOINT,
+    checks.append(file_check("Detection checkpoint", detect.CHECKPOINT,
                              "Not here, so tile upload is off. Checkpoints are kept out of Git"))
+    checks.append(reviews.status_check())
     return {"checks": checks, "external": external_checks()}
 
 
@@ -528,11 +504,11 @@ def dashboard_static(filename: str):
 def detection_demo():
     geo = _load_json(DETECTION_GEOMETRY_PATH)
     return {
-        "demoImage": geo.get("demo_image") if geo else None,
+        "demoImage": PureWindowsPath(geo.get("demo_image") or "").name or None if geo else None,
         "overlayUrl": "/api/detection/demo/overlay.png" if DETECTION_OVERLAY_PATH.exists() else None,
         "groundTruth": adapt_geometry(geo.get("ground_truth")) if geo else None,
         "prediction": adapt_geometry(geo.get("prediction")) if geo else None,
-        "checkpoint": str(DETECTION_CHECKPOINT.name) if DETECTION_CHECKPOINT.exists() else None,
+        "checkpoint": str(detect.CHECKPOINT.name) if detect.CHECKPOINT.exists() else None,
     }
 
 
@@ -541,137 +517,3 @@ def detection_demo_overlay():
     if not DETECTION_OVERLAY_PATH.exists():
         raise HTTPException(404, "No demo overlay yet -- run scripts/render_detection_overlay.py")
     return FileResponse(DETECTION_OVERLAY_PATH)
-
-
-# ---------------------------------------------------------------------------
-# Upload feature: real forward pass through the real trained checkpoint.
-# ---------------------------------------------------------------------------
-
-_MODEL_CACHE: dict = {}
-
-
-def _get_model():
-    import torch
-    from detection.inference import load_model_for_inference
-
-    key = str(DETECTION_CHECKPOINT)
-    if key not in _MODEL_CACHE:
-        if not DETECTION_CHECKPOINT.exists():
-            raise HTTPException(503, "No detection checkpoint on this machine")
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        model = load_model_for_inference(DETECTION_CHECKPOINT, device)
-        _MODEL_CACHE[key] = (model, device)
-    return _MODEL_CACHE[key]
-
-
-def _load_uploaded_array(raw_bytes: bytes, filename: str) -> tuple[np.ndarray, str]:
-    """
-    rasterio/GDAL happily opens plain PNG/JPEG too, so file format alone
-    can't tell a real calibrated GeoTIFF apart from a generic photo --
-    checked directly (a synthetic 8-bit PNG round-tripped through rasterio
-    without error). The real disambiguator is dtype: this project's real
-    calibrated Sigma0-dB tiles are stored as float32 (negative dB values),
-    while any generic display image (PNG/JPG, or an integer-dtype TIFF) is
-    an 8/16-bit pixel-intensity image, not calibrated dB -- see
-    DECISIONS.md / scripts/render_detection_overlay.py for the same
-    assumption the rest of this pipeline already makes about this dataset.
-    """
-    import rasterio
-    from rasterio.io import MemoryFile
-
-    arr = None
-    try:
-        with MemoryFile(raw_bytes) as memfile:
-            with memfile.open() as src:
-                if src.dtypes[0] in ("float32", "float64"):
-                    return src.read(1).astype(np.float32), "geotiff_dB"
-                arr = src.read(1).astype(np.float32)
-                arr_max = float(np.iinfo(src.dtypes[0]).max) if np.issubdtype(src.dtypes[0], np.integer) else 255.0
-    except Exception:
-        pass
-
-    if arr is None:
-        from PIL import Image
-
-        img = Image.open(io.BytesIO(raw_bytes)).convert("L")
-        arr = np.asarray(img).astype(np.float32)
-        arr_max = 255.0
-
-    # Map the image's pixel range onto the same dB range training data was
-    # normalized against (normalize_db_fixed's EXPECTED_DB_RANGE), so the
-    # already-trained model sees inputs in roughly the range it expects
-    # instead of raw 0-255 values that would saturate the sigmoid input.
-    from detection.preprocess import EXPECTED_DB_RANGE
-
-    lo, hi = EXPECTED_DB_RANGE
-    arr = lo + (arr / arr_max) * (hi - lo)
-    return arr, "generic_image_best_effort"
-
-
-def _resize_to_tile(arr: np.ndarray, tile_size: int = 512) -> np.ndarray:
-    import cv2
-
-    return cv2.resize(arr, (tile_size, tile_size), interpolation=cv2.INTER_AREA)
-
-
-def _render_overlay_png(despeckled_norm: np.ndarray, mask: np.ndarray) -> bytes:
-    """Amber mask over a grayscale despeckled tile -- same color language as
-    scripts/render_detection_overlay.py's prediction panel."""
-    from PIL import Image
-
-    gray = (np.clip(despeckled_norm, 0, 1) * 255).astype(np.uint8)
-    rgb = np.stack([gray, gray, gray], axis=-1).astype(np.float32)
-    amber = np.array([244, 185, 90], dtype=np.float32)
-    alpha = 0.55 * (mask > 0)[..., None]
-    blended = rgb * (1 - alpha) + amber * alpha
-    img = Image.fromarray(blended.astype(np.uint8), mode="RGB")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
-
-
-@app.post("/api/detect")
-async def detect(file: UploadFile = File(...)):
-    from detection.geometry import characterize_mask
-    from detection.inference import predict_probs
-    from detection.preprocess import lee_filter, normalize_db_fixed
-
-    raw_bytes = await file.read()
-    arr, input_format = _load_uploaded_array(raw_bytes, file.filename or "upload")
-    original_size = (arr.shape[1], arr.shape[0])
-
-    tile = _resize_to_tile(arr, 512) if arr.shape != (512, 512) else arr
-
-    model, device = _get_model()
-    probs = predict_probs(model, tile, device)
-    # 0.35, not 0.5 -- checkpoints/baseline_epoch39's own MANIFEST.json-verified
-    # best threshold. This checkpoint's probabilities rarely cross 0.5 even on
-    # real oil (same reason scripts/render_detection_overlay.py uses 0.35), so
-    # 0.5 here would silently produce a near-empty mask on every upload.
-    mask = (probs > 0.35).astype(np.float32)
-    geometry = adapt_geometry(characterize_mask(mask))
-
-    despeckled_norm = normalize_db_fixed(lee_filter(tile.astype(np.float32)))
-    overlay_bytes = _render_overlay_png(despeckled_norm, mask)
-    overlay_b64 = base64.b64encode(overlay_bytes).decode("ascii")
-
-    note = (
-        "Calibrated Sigma0-dB GeoTIFF read directly (same format training data uses)."
-        if input_format == "geotiff_dB"
-        else (
-            "Uploaded file wasn't a readable calibrated GeoTIFF -- decoded as a generic "
-            "grayscale image and rescaled onto the model's expected dB range as a "
-            "best-effort approximation. Treat this result as a rough demo, not a "
-            "calibrated measurement."
-        )
-    )
-
-    return JSONResponse({
-        "overlayPngBase64": overlay_b64,
-        "geometry": geometry,
-        "checkpoint": DETECTION_CHECKPOINT.name,
-        "inputFormat": input_format,
-        "resizedTo": [512, 512],
-        "originalSize": list(original_size),
-        "note": note,
-    })

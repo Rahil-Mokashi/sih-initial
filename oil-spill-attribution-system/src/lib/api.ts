@@ -1,4 +1,4 @@
-import type { CaseRecord, CaseTracks, DetectionDemoResult, DetectionUploadResult, Methodology, SystemStatus } from '../types';
+import type { CaseRecord, CaseTracks, DetectionDemoResult, DetectionGallery, DetectionUploadResult, Methodology, Review, SystemStatus } from '../types';
 
 // Proxied to backend/main.py by vite.config.ts. For a build served elsewhere,
 // set VITE_API_BASE.
@@ -22,6 +22,17 @@ export const fetchTracks = (caseId: string) => getJson<CaseTracks>(`/api/cases/$
 export const fetchMethodology = () => getJson<Methodology>('/api/methodology');
 export const fetchStatus = () => getJson<SystemStatus>('/api/status');
 export const fetchDetectionDemo = () => getJson<DetectionDemoResult>('/api/detection/demo');
+
+export const fetchGallery = () => getJson<DetectionGallery>('/api/detection/gallery');
+export const fetchReviews = (caseId: string) => getJson<Review[]>(`/api/cases/${caseId}/reviews`);
+
+export async function addReview(caseId: string, review: Pick<Review, 'vesselId' | 'status' | 'note'>): Promise<Review> {
+  const res = await fetch(`${BASE}/api/cases/${caseId}/reviews`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(review),
+  });
+  if (!res.ok) throw await failure(res, 'The review was not saved');
+  return res.json() as Promise<Review>;
+}
 
 export async function uploadForDetection(file: File): Promise<DetectionUploadResult> {
   const form = new FormData();

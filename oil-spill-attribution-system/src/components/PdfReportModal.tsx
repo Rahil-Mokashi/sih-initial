@@ -1,7 +1,9 @@
 import React from 'react';
 import { Printer } from 'lucide-react';
 import type { CaseRecord } from '../types';
-import { fmtPos, timeGap } from '../lib/format';
+import { fetchReviews } from '../lib/api';
+import { fmtPos, fmtTime, timeGap } from '../lib/format';
+import { useFetch } from '../lib/useFetch';
 import { Modal } from './Modal';
 import { stabilityVerdict } from './RankingStability';
 import { LeadCaveat } from './LeadCaveat';
@@ -13,6 +15,7 @@ interface PdfReportModalProps {
 
 export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase: c, onClose }) => {
   const { environmental: env, provenance: p } = c;
+  const { data: reviews } = useFetch(() => fetchReviews(c.id), c.id);
   return (
     <Modal
       wide
@@ -82,6 +85,9 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase: c, 
                     {v.stability.against.length > 0 && ` Against: ${v.stability.against.join('; ')}.`}
                   </p>
                 )}
+                {reviews?.filter((r) => r.vesselId === v.id).map((r) => (
+                  <p key={r.id}>Review, {fmtTime(r.createdAt)}: <strong>{r.status}</strong>{r.note && `. ${r.note}`}</p>
+                ))}
               </li>
             ))}
           </ol>

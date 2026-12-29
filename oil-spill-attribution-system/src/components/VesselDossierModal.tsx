@@ -5,6 +5,7 @@ import { fmtPos, fmtTime, vesselType } from '../lib/format';
 import { Modal } from './Modal';
 import { LeadCaveat } from './LeadCaveat';
 import { ScoreParts } from './ScoreParts';
+import { ReviewPanel } from './ReviewPanel';
 import { ForAgainst } from './RankingStability';
 
 interface VesselDossierModalProps {
@@ -48,6 +49,8 @@ export const VesselDossierModal: React.FC<VesselDossierModalProps> = ({ vessel: 
           <ForAgainst s={v.stability} />
         </Block>
       )}
+
+      <Block title="Review log"><ReviewPanel caseId={currentCase.id} vesselId={v.id} /></Block>
 
       <Block title="How the score adds up"><ScoreParts vessel={v} /></Block>
 

@@ -184,6 +184,7 @@ export interface DetectionUploadResult {
   geometry: GeometricCharacterization;
   checkpoint: string;
   inputFormat: 'geotiff_dB' | 'generic_image_best_effort';
+  threshold: number;
   resizedTo: [number, number];
   originalSize: [number, number];
   note: string;
@@ -197,4 +198,34 @@ export interface CaseTracks {
   hoursForward: number;
   slickBox: [west: number, south: number, east: number, north: number] | null;
   sources: { name: string; paths: [number, number][][] }[];
+}
+
+export interface GalleryTile {
+  id: string;
+  label: 'oil' | 'lookalike' | 'no_oil';
+  threshold: number;
+  iou: number;
+  precision: number;
+  recall: number;
+  predictedOilPct: number;
+  trueOilPct: number;
+  sourceName: string;
+  images: { raw: string; gt: string; pred: string };
+}
+
+export interface DetectionGallery {
+  canUpload: boolean;
+  maxUploadMb: number;
+  selection: string;
+  tiles: GalleryTile[];
+}
+
+export const REVIEW_STATUSES = ['needs more evidence', 'unlikely', 'worth follow-up'] as const;
+
+export interface Review {
+  id: number;
+  vesselId: string;
+  status: (typeof REVIEW_STATUSES)[number];
+  note: string;
+  createdAt: string;
 }

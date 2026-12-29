@@ -1,15 +1,20 @@
 """Tests for backend/main.py. Vessels here are made up."""
 
+import io
 import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
+import rasterio
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from attribution import score_vessels as sv
-from backend import main
+from backend import detect, main
 from backend.methodology import DETECTION_BASELINE
+from detection.preprocess import EXPECTED_DB_RANGE
 from drift import advect
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -52,6 +57,11 @@ def write_case(folder: Path, vessels: list[dict]):
         "origin_estimate": {"lon": track[-1][0], "lat": track[-1][1], "time_utc": "2018-12-31T03:42:35+00:00"},
         "n_candidates": 40, "ranking": vessels,
     }))
+
+
+@pytest.fixture(autouse=True)
+def private_review_log(tmp_path, monkeypatch):
+    monkeypatch.setattr("backend.reviews.DB_PATH", tmp_path / "reviews.sqlite3")
 
 
 @pytest.fixture
@@ -121,3 +131,115 @@ def test_no_wording_implies_guilt_or_verification(client, real_case):
 
 def test_unknown_case_is_404(client):
     assert client.get("/api/cases/nope").status_code == 404
+
+
+# --- uploads. None of these needs PyTorch: the model is replaced or never reached.
+
+def png(size=(64, 64)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("L", size, 90).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def tiff(tmp_path, bands=1, value=-20.0, dtype="float32") -> bytes:
+    path = tmp_path / "tile.tif"
+    with rasterio.open(path, "w", driver="GTiff", width=64, height=64, count=bands, dtype=dtype) as dst:
+        for b in range(1, bands + 1):
+            dst.write(np.full((64, 64), value * b, dtype=dtype), b)
+    return path.read_bytes()
+
+
+@pytest.fixture
+def checkpoint(tmp_path, monkeypatch):
+    """A stand-in checkpoint file; calls records what the model would be given."""
+    path, calls = tmp_path / "model.pt", []
+    path.write_bytes(b"not real weights")
+
+    def fake(tile, cfg):
+        calls.append((tile, cfg))
+        probs = np.zeros((512, 512), dtype=np.float32)
+        probs[100:200, 100:300] = 0.4
+        return probs
+
+    monkeypatch.setattr(detect, "CHECKPOINT", path)
+    monkeypatch.setattr(detect, "_run_model", fake)
+    return path, calls
+
+
+def upload(client, data, **kw):
+    return client.post("/api/detect", files={"file": ("tile", data)}, **kw)
+
+
+def test_upload_runs_and_reports_the_mask(client, checkpoint, tmp_path):
+    r = upload(client, tiff(tmp_path))
+    body = r.json()
+    assert r.status_code == 200 and body["inputFormat"] == "geotiff_dB"
+    assert body["geometry"]["areaPx"] == 100 * 200 and body["originalSize"] == [64, 64]
+    tile, cfg = checkpoint[1][0]
+    assert tile.shape == (512, 512) and tile[0, 0] == -20.0
+    assert (cfg.bands, cfg.ranges, cfg.threshold) == ([1], [EXPECTED_DB_RANGE], 0.35)
+
+
+def test_plain_picture_is_accepted_and_labelled_as_rough(client, checkpoint):
+    assert upload(client, png()).json()["inputFormat"] == "generic_image_best_effort"
+
+
+@pytest.mark.parametrize("data,code", [
+    (b"hello", 415), (b"", 415), (b"<VRTDataset></VRTDataset>", 415),
+    (b"II*\x00" + b"\xff" * 50, 422), (png()[:60], 422),
+])
+def test_bad_bytes_are_refused(client, checkpoint, data, code):
+    assert upload(client, data).status_code == code
+
+
+def test_oversized_body_is_refused(client, checkpoint, monkeypatch):
+    monkeypatch.setattr(detect, "MAX_UPLOAD_BYTES", 1000)
+    assert upload(client, b"x" * 1500).status_code == 413     # read by the handler
+    assert upload(client, b"x" * 200_000).status_code == 413  # cut off while arriving
+    assert checkpoint[1] == []
+
+
+def test_oversized_dimensions_are_refused_from_the_header(client, checkpoint, monkeypatch, tmp_path):
+    monkeypatch.setattr(detect, "MAX_PIXELS", 64 * 64 - 1)
+    assert upload(client, png()).status_code == 413
+    assert upload(client, tiff(tmp_path)).status_code == 413
+
+
+def test_missing_checkpoint_is_explained(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(detect, "CHECKPOINT", tmp_path / "none.pt")
+    r = upload(client, tiff(tmp_path))
+    assert r.status_code == 503 and "no detection checkpoint" in r.json()["detail"]
+    assert client.get("/api/detection/gallery").json()["canUpload"] is False
+
+
+def test_sidecar_sets_bands_and_a_file_without_them_is_refused(client, checkpoint, tmp_path):
+    path, calls = checkpoint
+    path.with_suffix(".json").write_text(json.dumps({"bands": [2], "normalization_db": [[-30, -10]], "threshold": 0.5}))
+    assert upload(client, tiff(tmp_path)).status_code == 422
+    assert upload(client, png()).status_code == 422
+    body = upload(client, tiff(tmp_path, bands=2)).json()
+    tile, cfg = calls[0]
+    assert tile[0, 0] == -40.0  # band 2, not band 1
+    assert cfg.ranges == [(-30.0, -10.0)]
+    assert body["geometry"]["areaPx"] == 0  # 0.4 is under the sidecar's threshold
+
+    path.with_suffix(".json").write_text('{"bands": []}')
+    assert upload(client, tiff(tmp_path)).status_code == 503
+
+
+def test_other_sites_cannot_use_the_api(client, checkpoint):
+    evil = {"Origin": "https://example.com"}
+    assert upload(client, png(), headers=evil).status_code == 403
+    assert "access-control-allow-origin" not in client.get("/api/cases", headers=evil).headers
+    mine = {"Origin": "http://localhost:3000"}
+    assert upload(client, png(), headers=mine).status_code == 200
+    assert client.get("/api/health", headers=mine).headers["access-control-allow-origin"] == mine["Origin"]
+
+
+def test_gallery_lists_failures_without_local_paths(client):
+    r = client.get("/api/detection/gallery")
+    tiles = r.json()["tiles"]
+    assert len(tiles) == 10 and sum(t["label"] != "oil" for t in tiles) == 4
+    assert "D:" not in r.text and "\\\\" not in r.text
+    assert all(client.get(url).status_code == 200 for t in tiles for url in t["images"].values())
+    assert client.get("/api/detection/gallery/..%2Fsummary/raw.png").status_code == 404
