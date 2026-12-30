@@ -1322,3 +1322,35 @@ rather than against a loss/sampling change that was actively hurting it.
 or go/no-go decisions in this class-imbalance regime -- a real
 threshold-swept IoU check should run before trusting it for any future
 tuning decision, not after three experiments have already been spent.
+
+## 2026-12-30: Ranking stress test
+
+**Problem.** The ranking rests on one origin point, one assumed release time (24 h
+before the image) and hand-picked weights. The match percentage also saturates: any
+vessel with an intentional AIS gap and a base score of 0.15 or less shows 100%.
+Nothing told a reader how much the order depends on those choices.
+
+**Decision.** `src/attribution/stability.py` re-ranks the pool 500 times with a fixed
+seed. Each scenario jointly picks a wind source, one particle and a release time 6 to
+24 h back along that particle's track, plus a distance scale (25 to 100 km), time scale
+(12 to 48 h), distance weight (0.3 to 0.7) and gap bonus (0 to 0.15). It reports how
+often each vessel is in the top three, its 10th to 90th percentile rank, and the same
+with the gap bonus removed. If no vessel makes the top three in at least half the
+scenarios, the case is labelled "no stable lead".
+
+**Why these choices.**
+- Place and time are drawn from the same point on a track, because drawing them
+  separately would create releases the drift model never produced.
+- Scenario scores are not floored at 0. The floor is what makes the percentage saturate.
+- Ties share the better rank, so input order cannot change a result.
+- `score`, `composite_score` and `match_score_pct` are unchanged. New ranking files also
+  carry a `pool` with every scored vessel's records.
+
+**Limits.**
+- The ranges were chosen, not measured. The counts describe sensitivity to our
+  assumptions. They are not probabilities and must not be shown as such.
+- Both wind sources share the same currents, windage and deflection, so errors in those
+  are not explored.
+- Ranking files made before this change hold only 15 vessels with one record each. Their
+  result is labelled "among the 15 saved leads".
+- A vessel that sent no AIS is in no scenario.

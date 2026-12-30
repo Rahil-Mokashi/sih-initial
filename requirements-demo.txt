@@ -1,0 +1,18 @@
+# Enough to run the app and its demo cases, and every test that does not need PyTorch.
+# The full pipeline needs requirements.txt.
+fastapi
+uvicorn
+python-multipart
+httpx                   # FastAPI's test client
+numpy
+scipy
+rasterio
+xarray
+netCDF4
+opencv-python-headless
+pillow
+folium
+requests
+python-dotenv
+pyyaml
+pytest

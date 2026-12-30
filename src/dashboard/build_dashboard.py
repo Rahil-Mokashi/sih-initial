@@ -71,7 +71,7 @@ PIPELINE_STATUS = {
                    "verdict.",
     },
 }
-STATUS_LABEL = {"not_started": "Not started", "in_progress": "In progress", "done": "Confirmed"}
+STATUS_LABEL = {"not_started": "Not started", "in_progress": "In progress", "done": "Computed"}
 STATUS_DOT = {"not_started": "var(--fog-dim)", "in_progress": "var(--amber-bright)", "done": "var(--teal-bright)"}
 
 
@@ -129,7 +129,7 @@ def render_vessel_cards(ranking: dict) -> str:
         ]
         cards.append(f"""
       <div class="vcard{' top' if is_top else ''}" data-distance="{v['distance_km']}" data-timegap="{v['time_gap_hours']}" data-matchscore="{v['match_score_pct']}" data-rank="{v['rank']}">
-        {'<div class="vcard-top-flag">Top Suspect</div>' if is_top else ''}
+        {'<div class="vcard-top-flag">Highest-ranked lead</div>' if is_top else ''}
         <div class="vcard-row vcard-toggle">
           <div style="display:flex;gap:9px;min-width:0;">
             <div class="vcard-rank">#{v['rank']}</div>
@@ -210,7 +210,7 @@ def render_stat_strip(data: dict, ranking: dict | None) -> str:
         <div class="stat-value">{n_candidates if n_candidates is not None else '&mdash;'}<small>in search area</small></div>
       </div>
       <div class="stat accent">
-        <div class="stat-label">Top Suspect Match Score</div>
+        <div class="stat-label">Highest-Ranked Lead, Match Score</div>
         <div class="stat-value">{f'{top_match_score:.0f}' if top_match_score is not None else '&mdash;'}<small>%</small></div>
       </div>{wind_compare_stat}
     </section>"""
@@ -246,14 +246,14 @@ def render_case_container(case_id: str, index: int, data: dict | None, ranking: 
           <div class="legend-item"><span class="legend-swatch" style="background:var(--amber-bright);"></span>Backward trace (hindcast) &amp; origin estimate</div>
           <div class="legend-item"><span class="legend-swatch" style="background:repeating-linear-gradient(90deg,var(--amber-bright) 0 4px,transparent 4px 8px);"></span>Forward trace (forecast)</div>
           <div class="legend-item"><span class="legend-swatch" style="background:var(--teal-bright);border-radius:50%;"></span>Candidate vessel</div>
-          <div class="legend-item"><span class="legend-swatch" style="background:transparent;border:2px solid var(--amber-bright);border-radius:50%;"></span>Top suspect</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:transparent;border:2px solid var(--amber-bright);border-radius:50%;"></span>Highest-ranked lead</div>
         </div>
       </section>
       <aside class="sidebar">
         <div class="sidebar-head">
           <div class="sidebar-head-row">
             <div>
-              <div class="panel-title">Ranked Suspect Vessels</div>
+              <div class="panel-title">Ranked Vessels to Check</div>
               <div class="panel-sub">Top {n_ranked} of {n_total} real GFW candidates &middot; click a card for full evidence</div>
             </div>
             <select class="sort-select">
@@ -416,7 +416,7 @@ def render_case_comparison_table(cases: dict[str, tuple[dict | None, dict | None
         wind_cmp = (f"{haversine_km(centroids['ERA5'], centroids['NCEP/NCAR']):.2f} km"
                     if "ERA5" in centroids and "NCEP/NCAR" in centroids else "&mdash;")
         top = ranking["ranking"][0] if ranking and ranking["ranking"] else None
-        top_suspect_cell = (
+        top_lead_cell = (
             f'{top["ship_name"] or "(unnamed)"} <span class="mono cmp-match">{top["match_score_pct"]:.0f}%</span>'
             if top else "&mdash;"
         )
@@ -427,7 +427,7 @@ def render_case_comparison_table(cases: dict[str, tuple[dict | None, dict | None
         <td class="mono">{dist_km:.1f} km</td>
         <td class="mono">{wind_cmp}</td>
         <td class="mono">{ranking['n_candidates'] if ranking else '&mdash;'}</td>
-        <td>{top_suspect_cell}</td>
+        <td>{top_lead_cell}</td>
       </tr>""")
 
     return f"""
@@ -440,7 +440,7 @@ def render_case_comparison_table(cases: dict[str, tuple[dict | None, dict | None
     </div>
     <div class="cmp-table-wrap">
       <table class="cmp-table">
-        <thead><tr><th>Case</th><th>Detection time</th><th>Detection&rarr;Origin</th><th>ERA5 vs NCEP/NCAR</th><th>Vessels evaluated</th><th>Top suspect</th></tr></thead>
+        <thead><tr><th>Case</th><th>Detection time</th><th>Detection&rarr;Origin</th><th>ERA5 vs NCEP/NCAR</th><th>Vessels evaluated</th><th>Highest-ranked lead</th></tr></thead>
         <tbody>{"".join(rows)}</tbody>
       </table>
     </div>

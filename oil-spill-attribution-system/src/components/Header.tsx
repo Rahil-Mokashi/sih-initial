@@ -1,86 +1,45 @@
 import React from 'react';
-import { CaseRecord } from '../types';
-import { User, Settings, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Activity, CircleHelp, Download, FileText } from 'lucide-react';
+import type { CaseRecord } from '../types';
 
 interface HeaderProps {
   currentCase: CaseRecord;
   cases: CaseRecord[];
   onSelectCase: (caseId: string) => void;
   onOpenPdfReport: () => void;
+  onExportCaseFile: () => void;
   onOpenSystemStatus: () => void;
   onOpenHelp: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  currentCase,
-  cases,
-  onSelectCase,
-  onOpenPdfReport,
-  onOpenSystemStatus,
-  onOpenHelp,
-}) => {
-  return (
-    <header className="flex-none px-4 sm:px-8 py-3.5 border-b border-[#e6dfd8] bg-[#faf9f5] flex flex-wrap justify-between items-center gap-4 z-20">
-      {/* Left: Brand / Title and status badges */}
-      <div className="flex items-center gap-4 sm:gap-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#141413] tracking-tight">
-              Oil Spill Attribution System
-            </h1>
-            <span className="hidden lg:inline-flex text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-[#e8a55a]/20 text-[#8f482f] border border-[#e8a55a]/40 font-semibold tracking-wider">
-              NTRO v1.4
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Center / Right: Case Tabs & Actions */}
-      <div className="flex items-center gap-3 sm:gap-5 flex-wrap">
-        {/* Case Switcher Tabs */}
-        <div className="flex items-center gap-1 bg-[#efe9de] p-1 rounded-lg border border-[#e6dfd8]">
-          {cases.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => onSelectCase(c.id)}
-              className={`px-3 py-1 rounded-md text-xs sm:text-sm font-mono font-medium transition-all ${
-                currentCase.id === c.id
-                  ? 'bg-[#8f482f] text-white shadow-xs font-bold'
-                  : 'text-[#6c6a64] hover:text-[#141413] hover:bg-[#e8e0d2]'
-              }`}
-            >
-              {c.code}
-            </button>
-          ))}
-        </div>
-
-        {/* Generate PDF Report Button */}
-        <button
-          onClick={onOpenPdfReport}
-          className="flex items-center gap-2 bg-[#8f482f] hover:bg-[#a9583e] active:scale-98 text-white px-3.5 py-1.5 rounded text-xs sm:text-sm font-medium transition-all shadow-xs"
-        >
-          <FileText className="w-4 h-4" />
-          <span>Generate PDF Report</span>
-        </button>
-
-        {/* Action icons */}
-        <div className="flex items-center gap-1.5 text-[#6c6a64]">
+export const Header: React.FC<HeaderProps> = (p) => (
+  <header className="flex-none bg-ink text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+    <div>
+      <p className="font-serif text-lg sm:text-xl font-semibold leading-tight">Oil Spill Attribution System</p>
+      <p className="text-xs text-white/75">Student prototype for SIH26143</p>
+    </div>
+    <div className="flex items-center gap-2 grow sm:grow-0">
+      <div role="group" aria-label="Case" className="flex rounded-md border border-white/40 overflow-hidden mr-auto sm:mr-0">
+        {p.cases.map((c) => (
           <button
-            onClick={onOpenHelp}
-            title="Help Center & Methodology"
-            className="w-8 h-8 rounded-full border border-[#e6dfd8] flex items-center justify-center hover:bg-[#efe9de] hover:text-[#141413] transition-colors"
+            key={c.id}
+            onClick={() => p.onSelectCase(c.id)}
+            aria-pressed={c.id === p.currentCase.id}
+            className={`min-h-10 px-3 text-sm num ${c.id === p.currentCase.id ? 'bg-white text-ink font-semibold' : 'hover:bg-white/15'}`}
           >
-            <User className="w-4 h-4" />
+            {c.code}
           </button>
-          <button
-            onClick={onOpenSystemStatus}
-            title="System Telemetry & Settings"
-            className="w-8 h-8 rounded-full border border-[#e6dfd8] flex items-center justify-center hover:bg-[#efe9de] hover:text-[#141413] transition-colors"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-        </div>
+        ))}
       </div>
-    </header>
-  );
-};
+      <button onClick={p.onOpenPdfReport} className="btn border-white/40 hover:bg-white/15" aria-label="Report">
+        <FileText className="w-4 h-4" aria-hidden /><span className="hidden sm:inline">Report</span>
+      </button>
+      {/* The sidebar holds these three on wider screens. */}
+      <div className="flex gap-1 md:hidden">
+        <button onClick={p.onExportCaseFile} aria-label="Export case file" className="btn px-0 w-10 border-transparent"><Download className="w-4 h-4" aria-hidden /></button>
+        <button onClick={p.onOpenHelp} aria-label="How it works" className="btn px-0 w-10 border-transparent"><CircleHelp className="w-4 h-4" aria-hidden /></button>
+        <button onClick={p.onOpenSystemStatus} aria-label="System status" className="btn px-0 w-10 border-transparent"><Activity className="w-4 h-4" aria-hidden /></button>
+      </div>
+    </div>
+  </header>
+);

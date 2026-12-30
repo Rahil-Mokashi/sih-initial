@@ -1,20 +1,24 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Oil Spill Attribution System: web app
 
-# Run and deploy your AI Studio app
+React 19, TypeScript, Vite and Tailwind. It shows what the FastAPI backend
+(`../backend/main.py`) serves and holds no case data of its own.
 
-This contains everything you need to run your app locally.
+```
+npm ci
+npm run dev      # http://localhost:3000, needs the backend on port 8000
+npm run lint     # type-check
+npm run build
+```
 
-View your app in AI Studio: https://ai.studio/apps/dcf775a9-e4dc-4b65-be5f-21255a51c687
+Start the backend from the repo root first; see the main [README](../README.md).
 
-## Run Locally
+- `src/App.tsx`: loads the cases and switches views
+- `src/components/`: one file per panel or dialog
+- `src/lib/api.ts`: every request to the backend
+- `src/index.css`: colour and type tokens, and the print rules
 
-**Prerequisites:**  Node.js
+The dev server listens on localhost only. There is no login, so do not expose it.
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Two rules for text on screen: numbers about the method come from
+`/api/methodology`, which reads the Python constants, and a vessel is always a
+lead to check, never the source.

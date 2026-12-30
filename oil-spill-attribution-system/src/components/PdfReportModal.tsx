@@ -1,224 +1,107 @@
 import React from 'react';
-import { CaseRecord } from '../types';
-import { X, Printer, Download, ShieldCheck, FileCheck, CheckCircle2 } from 'lucide-react';
+import { Printer } from 'lucide-react';
+import type { CaseRecord } from '../types';
+import { fetchReviews } from '../lib/api';
+import { fmtPos, fmtTime, timeGap } from '../lib/format';
+import { useFetch } from '../lib/useFetch';
+import { Modal } from './Modal';
+import { stabilityVerdict } from './RankingStability';
+import { LeadCaveat } from './LeadCaveat';
 
 interface PdfReportModalProps {
   currentCase: CaseRecord;
   onClose: () => void;
 }
 
-export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase, onClose }) => {
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const { topSuspect, environmental, provenance, rankedCandidates } = currentCase;
-
+export const PdfReportModal: React.FC<PdfReportModalProps> = ({ currentCase: c, onClose }) => {
+  const { environmental: env, provenance: p } = c;
+  const { data: reviews } = useFetch(() => fetchReviews(c.id), c.id);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/70 backdrop-blur-xs animate-fadeIn overflow-y-auto">
-      <div className="bg-white w-full max-w-4xl max-h-[92vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#e6dfd8]">
-        {/* Modal Action Bar (Hidden on print) */}
-        <div className="no-print p-4 bg-[#efe9de] border-b border-[#e6dfd8] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#8f482f]" />
-            <span className="font-serif font-bold text-sm text-[#141413]">
-              Official Intelligence Report Preview — {currentCase.code}
-            </span>
+    <Modal
+      wide
+      title="Case report"
+      subtitle="Preview of the printed page"
+      onClose={onClose}
+      actions={
+        <button onClick={() => window.print()} className="btn-primary">
+          <Printer className="w-4 h-4" aria-hidden /> Print or save PDF
+        </button>
+      }
+    >
+      <article className="space-y-6 text-sm leading-relaxed">
+        <header className="border-b-2 border-ink pb-4">
+          <p className="font-semibold text-magenta">Student prototype, not an official document</p>
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold mt-1">Drift and vessel leads, case {c.code}</h2>
+          <p className="label mt-1">
+            {c.locationName}. Made for Smart India Hackathon problem SIH26143 on {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.
+          </p>
+        </header>
+
+        {c.notice && <p className="bg-buff rounded-md px-3 py-2 font-semibold">{c.notice}</p>}
+        <LeadCaveat text={c.caveat} />
+
+        <section>
+          <h3 className="font-serif text-lg font-semibold">What was done</h3>
+          <p className="max-w-[75ch]">
+            A slick at {fmtPos(c.coordinates.lat, c.coordinates.lng, 3)} was imaged by {c.satelliteSensor} on {c.detectionTime}. It
+            is {c.slickSource.charAt(0).toLowerCase() + c.slickSource.slice(1)}. A drift model stepped it back over
+            an assumed {c.hoursBack} hours, to {c.originEstimatedTime}, and vessels with AIS records nearby were scored on distance, time and AIS gaps.
+          </p>
+        </section>
+
+        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-y border-rule py-3">
+          <div><dt className="label">Slick to modelled origin</dt><dd className="num font-semibold">{env.driftBackDistanceKm.toFixed(1)} km</dd></div>
+          <div>
+            <dt className="label">Gap between wind sources</dt>
+            <dd className="num font-semibold">{env.environmentalDisagreementKm != null ? `${env.environmentalDisagreementKm} km` : 'One source only'}</dd>
           </div>
+          <div><dt className="label">Vessels scored</dt><dd className="num font-semibold">{env.vesselsEvaluated}</dd></div>
+        </dl>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handlePrint}
-              className="flex items-center gap-2 bg-[#8f482f] hover:bg-[#a9583e] text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all shadow-xs"
-            >
-              <Printer className="w-4 h-4" />
-              <span>Print / Save as PDF</span>
-            </button>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-[#e8e0d2] text-[#6c6a64] hover:text-[#141413] transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Printable Report Document Body */}
-        <div className="p-6 sm:p-10 flex-1 overflow-y-auto bg-white text-[#141413] space-y-6 font-sans">
-          {/* Formal Report Header */}
-          <div className="border-b-2 border-[#8f482f] pb-5 flex flex-wrap justify-between items-start gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-[#8f482f] font-bold text-xs uppercase tracking-widest font-mono">
-                <span>NATIONAL TECHNICAL RESEARCH ORGANISATION</span>
-              </div>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#141413] mt-1">
-                Oil Spill Forensic Attribution Dossier
-              </h1>
-              <p className="text-xs text-[#6c6a64] font-mono mt-0.5">
-                SIH26143 / NTRO Maritime Intelligence · Security Classification: RESTRICTED
-              </p>
-            </div>
-
-            <div className="bg-[#faf9f5] border border-[#e6dfd8] rounded-lg p-3 text-right text-xs font-mono">
-              <p className="text-[#6c6a64]">Case Number</p>
-              <p className="font-bold text-base text-[#8f482f]">{currentCase.code}</p>
-              <p className="text-[10px] text-[#6c6a64] mt-1">Generated: {new Date().toLocaleDateString()}</p>
-            </div>
-          </div>
-
-          {/* Executive Overview */}
-          <div className="bg-[#faf9f5] border border-[#e6dfd8] rounded-xl p-4 sm:p-5 space-y-2">
-            <h3 className="font-serif font-bold text-base text-[#8f482f] uppercase tracking-wider text-xs">
-              Executive Incident Synopsis
-            </h3>
-            <p className="text-xs sm:text-sm text-[#3d3d3a] leading-relaxed">
-              On <strong>{currentCase.detectionTime}</strong>, Sentinel-1 Synthetic Aperture Radar (SAR) detected an extensive mineral hydrocarbon slick in the <strong>{currentCase.locationName}</strong> region ({currentCase.coordinates.lat}°N, {currentCase.coordinates.lng}°E). Reverse Lagrangian numerical particle hindcasting over a 72-hour drift window established a consensus spill origin at <strong>{currentCase.originEstimatedTime}</strong>.
+        <section>
+          <h3 className="font-serif text-lg font-semibold">Leads to check</h3>
+          {c.stability && (
+            <p className="mb-2">
+              <strong>Stress test: {stabilityVerdict(c.stability)}</strong>, out of {c.stability.scenarios}, {c.stability.scope}. The assumption ranges were chosen by hand, so these counts are not probabilities.
             </p>
-          </div>
-
-          {/* Key Metrics Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-            <div className="bg-[#faf9f5] p-3 rounded-lg border border-[#e6dfd8]">
-              <span className="text-[10px] text-[#6c6a64] uppercase font-sans">Drift Distance</span>
-              <p className="font-bold text-base text-[#141413] mt-0.5">{environmental.driftBackDistanceKm} km</p>
-            </div>
-            <div className="bg-[#faf9f5] p-3 rounded-lg border border-[#e6dfd8]">
-              <span className="text-[10px] text-[#6c6a64] uppercase font-sans">Model Variance</span>
-              <p className="font-bold text-base text-[#d4a017] mt-0.5">{environmental.environmentalDisagreementKm} km</p>
-            </div>
-            <div className="bg-[#faf9f5] p-3 rounded-lg border border-[#e6dfd8]">
-              <span className="text-[10px] text-[#6c6a64] uppercase font-sans">Candidate Pool</span>
-              <p className="font-bold text-base text-[#141413] mt-0.5">{environmental.vesselsEvaluated} vessels</p>
-            </div>
-            <div className="bg-[#faf9f5] p-3 rounded-lg border border-[#e6dfd8]">
-              <span className="text-[10px] text-[#6c6a64] uppercase font-sans">Primary Suspect Match</span>
-              <p className="font-bold text-base text-[#0f8378] mt-0.5">{topSuspect.matchScore}%</p>
-            </div>
-          </div>
-
-          {/* Primary Suspect Findings */}
-          <div className="border border-[#e6dfd8] rounded-xl p-5 space-y-4">
-            <div className="flex justify-between items-start border-b border-[#e6dfd8] pb-3">
-              <div>
-                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#e8a55a] text-[#141413]">
-                  PRIMARY ATTRIBUTED VESSEL
-                </span>
-                <h2 className="font-serif text-xl font-bold text-[#141413] mt-1">
-                  {topSuspect.name} (IMO: {topSuspect.imo})
-                </h2>
-                <p className="text-xs text-[#6c6a64] font-mono mt-0.5">
-                  MMSI: {topSuspect.mmsi} · Flag: {topSuspect.flag}
-                </p>
-              </div>
-              <span className="bg-[#5db872]/20 text-[#0f8378] font-mono font-bold text-sm px-3 py-1 rounded border border-[#5db872]/40">
-                {topSuspect.matchScore}% Match
-              </span>
-            </div>
-
-            <div className="space-y-2 text-xs text-[#3d3d3a] leading-relaxed">
-              <p>
-                <strong>Corroborating Evidence:</strong> {topSuspect.behaviorSummary}
-              </p>
-            </div>
-          </div>
-
-          {/* Complete Ranked Suspect Pool */}
-          <div className="border border-[#e6dfd8] rounded-xl p-5 space-y-3">
-            <h3 className="font-serif font-bold text-[#8f482f] uppercase tracking-wider text-xs border-b border-[#e6dfd8] pb-2">
-              Complete Ranked Suspect Pool ({rankedCandidates.length} vessel{rankedCandidates.length === 1 ? '' : 's'} evaluated)
-            </h3>
-            <div className="space-y-2.5">
-              {rankedCandidates.map((v) => (
-                <div
-                  key={v.id}
-                  className="border border-[#e6dfd8] rounded-lg p-3 text-xs"
-                  style={{ breakInside: 'avoid' }}
-                >
-                  <div className="flex flex-wrap justify-between items-start gap-2">
-                    <div>
-                      <span className="font-mono font-bold text-[#8f482f]">#{v.rank}</span>{' '}
-                      <span className="font-serif font-bold text-sm text-[#141413]">{v.name}</span>
-                      <span className="text-[#6c6a64] font-mono ml-2">
-                        MMSI: {v.mmsi} · IMO: {v.imo} · Flag: {v.flag}
-                      </span>
-                    </div>
-                    <span
-                      className={`font-mono font-bold px-2 py-0.5 rounded border text-xs ${
-                        v.matchScore >= 90
-                          ? 'bg-[#5db872]/20 text-[#0f8378] border-[#5db872]/40'
-                          : v.matchScore >= 70
-                          ? 'bg-[#e8a55a]/20 text-[#8f482f] border-[#e8a55a]/40'
-                          : 'bg-[#efeeea] text-[#54433e] border-[#e6dfd8]'
-                      }`}
-                    >
-                      {v.matchScore}% match
-                    </span>
-                  </div>
-
-                  {v.evidenceTags.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {v.evidenceTags.map((tag, idx) => (
-                        <span
-                          key={idx}
-                          className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                            tag.includes('Blackout') || tag.includes('AIS Gap') || tag.includes('Dark')
-                              ? 'bg-[#ffdad6] text-[#c64545] border border-[#c64545]/20 font-bold'
-                              : tag.includes('Speed')
-                              ? 'bg-[#e8a55a]/20 text-[#8f482f]'
-                              : 'bg-[#efeeea] text-[#54433e]'
-                          }`}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <p className="mt-1.5 text-[#3d3d3a] leading-relaxed">
-                    <strong>Flagging rationale:</strong> {v.behaviorSummary}{' '}
-                    <span className="text-[#6c6a64] font-mono">
-                      ({v.distFromOriginKm} km from origin, +{v.timeGapHours}h time gap
-                      {v.aisGapIntentional ? `, likely-intentional AIS gap${v.aisGapHours ? ` (${v.aisGapHours.toFixed(0)}h)` : ''}` : ''})
-                    </span>
-                  </p>
+          )}
+          <p className="label mb-2">
+            The {c.rankedCandidates.length} best-fitting of {c.nCandidatesTotal} vessels scored. Lower scores fit better. Scores are not calibrated and are not probabilities.
+          </p>
+          <ol className="divide-y divide-rule border-y border-rule">
+            {c.rankedCandidates.map((v) => (
+              <li key={v.id} className="py-2.5 break-inside-avoid">
+                <div className="flex flex-wrap justify-between gap-x-4">
+                  <p className="font-semibold">{v.rank}. {v.name}</p>
+                  <p className="num">score {v.rawScore.toFixed(3)}{v.scoreCapped && ' (at floor)'}</p>
                 </div>
-              ))}
-            </div>
-          </div>
+                <p className="label">
+                  MMSI {v.mmsi || 'not given'}, IMO {v.imo || 'not given'}, flag {v.flag || 'not given'}. {v.distFromOriginKm.toFixed(1)} km from origin, {timeGap(v.timeGapHours)}.
+                </p>
+                <p>{v.behaviorSummary}</p>
+                {v.stability && c.stability && (
+                  <p>
+                    Top {c.stability.topK} in {v.stability.topCount} of {c.stability.scenarios} scenarios.
+                    {v.stability.against.length > 0 && ` Against: ${v.stability.against.join('; ')}.`}
+                  </p>
+                )}
+                {reviews?.filter((r) => r.vesselId === v.id).map((r) => (
+                  <p key={r.id}>Review, {fmtTime(r.createdAt)}: <strong>{r.status}</strong>{r.note && `. ${r.note}`}</p>
+                ))}
+              </li>
+            ))}
+          </ol>
+        </section>
 
-          {/* Data Provenance & Certification Block */}
-          <div className="bg-[#faf9f5] border border-[#e6dfd8] rounded-xl p-4 text-xs space-y-2 font-mono">
-            <p className="font-sans font-bold text-xs text-[#6c6a64] uppercase tracking-wider">
-              Data Provenance & Scientific Validation
-            </p>
-            <p className="text-[#3d3d3a]">
-              • Satellite Sensor: {currentCase.satelliteSensor}
-            </p>
-            <p className="text-[#3d3d3a]">
-              • Numerical Ocean/Atmo: {provenance.driftModels}
-            </p>
-            <p className="text-[#3d3d3a]">
-              • Maritime Tracking: Global Fishing Watch API (real AIS presence logs)
-            </p>
-          </div>
-
-          {/* Sign-off block */}
-          <div className="pt-6 border-t border-[#e6dfd8] flex justify-between items-end text-xs">
-            <div>
-              <p className="font-serif font-bold text-sm text-[#141413]">
-                NTRO Maritime Forensic Investigation Team
-              </p>
-              <p className="text-[#6c6a64] font-mono mt-0.5">
-                Auto-generated prototype report -- not an official NTRO document
-              </p>
-            </div>
-            <div className="text-right">
-              <div className="w-32 border-b border-[#141413] mb-1"></div>
-              <p className="text-[#6c6a64] font-mono">Lead Intelligence Officer</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+        <section className="break-inside-avoid">
+          <h3 className="font-serif text-lg font-semibold">Sources and limits</h3>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>Drift: {p.driftModel}. The release time is assumed.</li>
+            <li>Vessels: {p.aisSource}. A vessel that was not sending AIS cannot appear.</li>
+            <li>Score weights were chosen by hand. No solved cases were available to calibrate them.</li>
+          </ul>
+        </section>
+      </article>
+    </Modal>
   );
 };

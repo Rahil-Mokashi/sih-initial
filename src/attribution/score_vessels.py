@@ -135,6 +135,14 @@ def time_gap_hours(origin_time: datetime, entry: datetime, exit: datetime) -> fl
     return min(abs((origin_time - entry).total_seconds()), abs((origin_time - exit).total_seconds())) / 3600.0
 
 
+def score_terms(distance_km: float, gap_hours: float) -> tuple[float, float]:
+    """The two weighted parts that add up to `score`: (distance, time)."""
+    return (
+        DISTANCE_WEIGHT * min(distance_km / DISTANCE_SCALE_KM, 1.0),
+        TIME_WEIGHT * min(gap_hours / TIME_SCALE_HOURS, 1.0),
+    )
+
+
 def score_vessels(origin: tuple[float, float], origin_time: datetime, records: list[dict]) -> list[VesselScore]:
     best_by_vessel: dict[str, VesselScore] = {}
 
@@ -151,9 +159,7 @@ def score_vessels(origin: tuple[float, float], origin_time: datetime, records: l
         dist_km = haversine_km(origin, (r["lon"], r["lat"]))
         gap_h = time_gap_hours(origin_time, entry, exit_)
 
-        norm_dist = min(dist_km / DISTANCE_SCALE_KM, 1.0)
-        norm_time = min(gap_h / TIME_SCALE_HOURS, 1.0)
-        score = DISTANCE_WEIGHT * norm_dist + TIME_WEIGHT * norm_time
+        score = sum(score_terms(dist_km, gap_h))
 
         candidate = VesselScore(
             vessel_id=vessel_id,
@@ -266,6 +272,27 @@ def score_case(case_id: str) -> None:
         print(f"  WARNING: gap-events fetch failed ({e}) -- falling back to no behavioral evidence for this case.")
         gap_events_by_vessel = {}
 
+    output = build_ranking(drift["case"], origin, origin_time, records, gap_events_by_vessel, ranked)
+    print(f"{output['n_candidates_with_ais_gap']} of {len(ranked)} candidates had a real AIS gap event in the window\n")
+    for v in output["ranking"]:
+        gap_note = (f"GAP(intentional={v['ais_gap_intentional']}, n={v['ais_gap_count']})"
+                    if v["ais_gap_count"] else "no AIS gap")
+        print(f"{v['rank']:2d}. {v['ship_name'] or '(unnamed)':<20} MMSI={v['mmsi'] or '-':<12} flag={v['flag'] or '-':<4} "
+              f"dist={v['distance_km']:6.1f}km  time_gap={v['time_gap_hours']:5.1f}h  score={v['score']:.3f}  "
+              f"composite={v['composite_score']:.3f}  {gap_note}  closest_approach={v['closest_approach_km']}km")
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(output, indent=2))
+    print(f"wrote {out_path}")
+
+
+def build_ranking(
+    case: str, origin: tuple[float, float], origin_time: datetime, records: list[dict],
+    gap_events_by_vessel: dict[str, list[dict]], ranked: list[VesselScore] | None = None,
+) -> dict:
+    """The contents of vessel_ranking_{case}.json. No network and no files, so
+    the demo cases (scripts/build_demo_cases.py) go through the same code."""
+    ranked = score_vessels(origin, origin_time, records) if ranked is None else ranked
     enriched = []
     for v in ranked:
         traj = trajectory_evidence(records, v.vessel_id, origin)
@@ -273,25 +300,19 @@ def score_case(case_id: str) -> None:
         bonus = GAP_INTENTIONAL_BONUS if behavior.get("ais_gap_intentional") else (
             GAP_ANY_BONUS if behavior.get("ais_gap_count") else 0.0
         )
-        composite_score = max(v.score - bonus, 0.0)
-        enriched.append((v, traj, behavior, composite_score))
+        enriched.append((v, traj, behavior, max(v.score - bonus, 0.0)))
+
+    records_by_vessel: dict[str, list[dict]] = {}
+    for r in records:
+        if r.get("vesselId") and r.get("entryTimestamp") and r.get("exitTimestamp"):
+            records_by_vessel.setdefault(r["vesselId"], []).append(r)
 
     enriched.sort(key=lambda row: row[3])  # re-rank the FULL pool by composite_score
-
     n_with_gaps = sum(1 for _, _, behavior, _ in enriched if behavior.get("ais_gap_count"))
-    print(f"{n_with_gaps} of {len(enriched)} candidates had a real AIS gap event in the window\n")
-
     top_enriched = enriched[:TOP_N]  # final displayed ranking, now selected AFTER full-pool behavioral scoring
-    for i, (v, traj, behavior, composite_score) in enumerate(top_enriched, 1):
-        gap_note = (f"GAP(intentional={behavior['ais_gap_intentional']}, n={behavior['ais_gap_count']})"
-                    if behavior.get("ais_gap_count") else "no AIS gap")
-        print(f"{i:2d}. {v.ship_name or '(unnamed)':<20} MMSI={v.mmsi:<12} flag={v.flag:<4} "
-              f"dist={v.distance_km:6.1f}km  time_gap={v.time_gap_hours:5.1f}h  score={v.score:.3f}  "
-              f"composite={composite_score:.3f}  {gap_note}  closest_approach={traj['closest_approach_km']}km")
 
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    output = {
-        "case": drift["case"],
+    return {
+        "case": case,
         "origin_estimate": {"lon": origin[0], "lat": origin[1], "time_utc": origin_time.isoformat()},
         "methodology": {
             "distance_scale_km": DISTANCE_SCALE_KM, "time_scale_hours": TIME_SCALE_HOURS,
@@ -338,9 +359,21 @@ def score_case(case_id: str) -> None:
             }
             for i, (v, traj, behavior, composite_score) in enumerate(top_enriched)
         ],
+        # Every scored vessel's records, not just the leads above, so that
+        # attribution/stability.py can re-rank the whole pool offline.
+        "pool": [
+            {
+                "vessel_id": v.vessel_id,
+                "ais_gap_count": behavior["ais_gap_count"],
+                "ais_gap_intentional": behavior["ais_gap_intentional"],
+                "records": [
+                    [r["lon"], r["lat"], r["entryTimestamp"], r["exitTimestamp"]]
+                    for r in records_by_vessel[v.vessel_id]
+                ],
+            }
+            for v, _, behavior, _ in enriched
+        ],
     }
-    out_path.write_text(json.dumps(output, indent=2))
-    print(f"wrote {out_path}")
 
 
 def main() -> None:

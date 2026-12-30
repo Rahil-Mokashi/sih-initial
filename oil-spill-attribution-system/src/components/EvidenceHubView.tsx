@@ -1,164 +1,70 @@
 import React from 'react';
-import { CaseRecord, SuspectVessel } from '../types';
-import { 
-  FolderGit2, 
-  Satellite, 
-  Waves, 
-  Wind, 
-  Radio, 
-  ShieldAlert, 
-  FileCheck2, 
-  Clock, 
-  Calendar,
-  ExternalLink,
-  ChevronRight
-} from 'lucide-react';
+import type { CaseRecord, TimelineEvent, VesselLead } from '../types';
+import { fmtPos, fmtTime } from '../lib/format';
+import { LeadCaveat } from './LeadCaveat';
 
 interface EvidenceHubViewProps {
   currentCase: CaseRecord;
-  onOpenDossier: (vessel: SuspectVessel) => void;
+  onOpenDossier: (vessel: VesselLead) => void;
 }
 
-export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
-  currentCase,
-  onOpenDossier,
-}) => {
-  const { topSuspect, evidenceTimeline } = currentCase;
+const BASIS: Record<TimelineEvent['basis'], { label: string; dot: string }> = {
+  recorded: { label: 'Recorded in a source dataset', dot: 'bg-ink border-ink' },
+  modelled: { label: 'Output of the drift model', dot: 'bg-shallow border-era5' },
+  fictional: { label: 'Invented for the demo', dot: 'bg-buff border-caution' },
+  assumed: { label: 'Assumed, not measured', dot: 'bg-card border-magenta border-dashed' },
+};
 
+export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({ currentCase: c, onOpenDossier }) => {
+  const gap = c.environmental.environmentalDisagreementKm;
   return (
-    <div className="space-y-6">
-      {/* Evidence Hub Header */}
-      <div className="border-b border-[#e6dfd8] pb-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-[#8f482f] text-white font-bold">
-              CLASSIFIED EVIDENCE REPOSITORY
-            </span>
-            <span className="text-xs text-[#6c6a64]">NTRO Forensic Case #{currentCase.code}</span>
-          </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#141413]">
-            Multi-Sensor Evidence Hub
-          </h2>
-          <p className="text-xs sm:text-sm text-[#6c6a64] mt-1 max-w-3xl">
-            Real evidence from three independent sources: Sentinel-1 SAR satellite detection, ERA5/NCEP-NCAR backward drift reconstruction, and Global Fishing Watch AIS vessel telemetry.
-          </p>
-        </div>
-
-        <button
-          onClick={() => onOpenDossier(topSuspect)}
-          className="flex items-center gap-2 bg-[#8f482f] hover:bg-[#a9583e] text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all shadow-xs"
-        >
-          <ShieldAlert className="w-4 h-4" />
-          <span>Inspect Top Suspect ({topSuspect.name})</span>
-        </button>
-      </div>
-
-      {/* 3 Core Intelligence Pillars -- real per-case numbers */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Pillar 1: Satellite Intelligence */}
-        <div className="bg-[#efe9de] border border-[#e6dfd8] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+    <>
+      <LeadCaveat text={c.caveat} />
+      <section className="card p-4 sm:p-5" aria-labelledby="sources3-title">
+        <h2 id="sources3-title" className="font-serif text-xl font-semibold mb-3">Three kinds of evidence</h2>
+        <div className="grid md:grid-cols-3 gap-5 text-sm">
           <div>
-            <div className="flex items-center gap-2.5 text-[#8f482f] mb-2 font-bold text-sm">
-              <Satellite className="w-5 h-5" />
-              <span>Layer 1 — Satellite Detection</span>
-            </div>
-            <p className="text-xs text-[#3d3d3a] leading-relaxed">
-              {currentCase.satelliteSensor} detection recorded at {currentCase.detectionTime}, at{' '}
-              {currentCase.coordinates.lat.toFixed(3)}, {currentCase.coordinates.lng.toFixed(3)}.
-            </p>
+            <h3 className="font-semibold">Radar image</h3>
+            <p>Slick at {fmtPos(c.coordinates.lat, c.coordinates.lng, 3)}, {c.satelliteSensor}, {c.detectionTime}.</p>
+            <p className="label mt-1">{c.slickSource}.</p>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#54433e]">
-            <span>Status: {currentCase.detectionStatus}</span>
-            <span>Sensor: Sentinel-1</span>
-          </div>
-        </div>
-
-        {/* Pillar 2: Oceanographic Hindcast */}
-        <div className="bg-[#efe9de] border border-[#e6dfd8] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-2.5 text-[#0f8378] mb-2 font-bold text-sm">
-              <Waves className="w-5 h-5" />
-              <span>Layer 2 — Oceanographic Hindcast</span>
-            </div>
-            <p className="text-xs text-[#3d3d3a] leading-relaxed">
-              Backward drift simulation traces {currentCase.environmental.driftBackDistanceKm} km back to the
-              estimated origin ({currentCase.originEstimatedTime}).
-              {currentCase.environmental.environmentalDisagreementKm != null &&
-                ` ERA5 and NCEP/NCAR agree within ${currentCase.environmental.environmentalDisagreementKm} km.`}
-            </p>
+            <h3 className="font-semibold">Drift model</h3>
+            <p>Traced {c.environmental.driftBackDistanceKm.toFixed(1)} km back over an assumed {c.hoursBack} h.</p>
+            {gap != null && <p className="label mt-1">The two wind sources put the origin {gap} km apart.</p>}
           </div>
-          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#54433e]">
-            <span>Status: {currentCase.driftStatus}</span>
-            <span>Sources: ERA5 / NCEP</span>
-          </div>
-        </div>
-
-        {/* Pillar 3: Maritime Dark-Vessel Attribution */}
-        <div className="bg-[#efe9de] border border-[#e6dfd8] rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-2.5 text-[#d4a017] mb-2 font-bold text-sm">
-              <Radio className="w-5 h-5" />
-              <span>Layer 3 — Maritime AIS Intelligence</span>
-            </div>
-            <p className="text-xs text-[#3d3d3a] leading-relaxed">
-              Evaluated {currentCase.nCandidatesTotal} vessels across the search radius.
-              {topSuspect.aisGapIntentional
-                ? ` Identified a ${topSuspect.aisGapHours?.toFixed(0)}-hour likely-intentional AIS gap on ${topSuspect.name}.`
-                : ` Top match: ${topSuspect.name}.`}
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-[#e6dfd8] flex justify-between text-[11px] font-mono text-[#54433e]">
-            <span>Top Match: {topSuspect.matchScore}%</span>
-            <span>Source: GFW API</span>
+            <h3 className="font-semibold">Vessel records</h3>
+            <p>{c.nCandidatesTotal} vessels had AIS records in the search box.</p>
+            <p className="label mt-1">Vessels that never sent AIS cannot appear.</p>
           </div>
         </div>
-      </div>
+        {c.topLead && (
+          <button onClick={() => onOpenDossier(c.topLead!)} className="btn-quiet mt-4">
+            Open highest-ranked lead: {c.topLead.name}
+          </button>
+        )}
+      </section>
 
-      {/* Forensic Intelligence Timeline */}
-      <div className="bg-[#faf9f5] border border-[#e6dfd8] rounded-xl p-5 sm:p-6 shadow-xs">
-        <div className="flex items-center justify-between mb-5 border-b border-[#e6dfd8] pb-3">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#8f482f]" />
-            <h3 className="font-serif text-lg font-bold text-[#141413]">
-              Chronological Chain of Custody & Incident Timeline
-            </h3>
-          </div>
-          <span className="text-xs font-mono text-[#6c6a64]">
-            {evidenceTimeline.length} Verified Events
-          </span>
-        </div>
-
-        <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#e6dfd8]">
-          {evidenceTimeline.map((item, idx) => (
-            <div key={idx} className="relative group">
-              {/* Dot */}
-              <div
-                className={`absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white shadow-xs flex items-center justify-center ${
-                  item.confidence === 'critical'
-                    ? 'bg-[#c64545]'
-                    : item.confidence === 'high'
-                    ? 'bg-[#8f482f]'
-                    : 'bg-[#5db8a6]'
-                }`}
-              />
-
-              <div className="bg-white border border-[#e6dfd8] rounded-lg p-3.5 hover:border-[#8f482f] transition-all shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-xs font-bold text-[#141413]">
-                    {item.time}
-                  </span>
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#efeeea] text-[#54433e] font-semibold">
-                    {item.source}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#3d3d3a] font-medium leading-snug">
-                  {item.event}
-                </p>
-              </div>
-            </div>
+      <section className="card p-4 sm:p-5" aria-labelledby="timeline-title">
+        <h2 id="timeline-title" className="font-serif text-xl font-semibold">Timeline</h2>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 mt-1 mb-4">
+          {Object.entries(BASIS).filter(([k]) => c.evidenceTimeline.some((e) => e.basis === k)).map(([, b]) => (
+            <li key={b.label} className="label flex items-center gap-1.5">
+              <span className={`w-3 h-3 rounded-full border-2 ${b.dot}`} aria-hidden />{b.label}
+            </li>
           ))}
-        </div>
-      </div>
-    </div>
+        </ul>
+        <ol className="relative space-y-4 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-px before:bg-rule">
+          {c.evidenceTimeline.map((item, i) => (
+            <li key={i} className="relative pl-7">
+              <span className={`absolute left-0 top-1 w-[15px] h-[15px] rounded-full border-2 ${BASIS[item.basis].dot}`} aria-hidden />
+              <p className="text-sm">{item.event}<span className="sr-only">. {BASIS[item.basis].label}</span></p>
+              <p className="label"><span className="num">{fmtTime(item.time)}</span>, {item.source}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
   );
 };

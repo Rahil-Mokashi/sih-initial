@@ -1,78 +1,82 @@
 import React from 'react';
-import { X, BookOpen, Waves, Satellite, Radio, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import type { Methodology } from '../types';
+import { fetchMethodology } from '../lib/api';
+import { useFetch } from '../lib/useFetch';
+import { Modal } from './Modal';
+import { LeadCaveat } from './LeadCaveat';
 
-interface HelpCenterModalProps {
-  onClose: () => void;
-}
+const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <section className="space-y-2">
+    <h3 className="font-serif text-lg font-semibold">{title}</h3>
+    {children}
+  </section>
+);
 
-export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({ onClose }) => {
+const Body: React.FC<{ m: Methodology }> = ({ m }) => {
+  const { drift: d, scoring: s, detection: det } = m;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-[#faf9f5] w-full max-w-3xl max-h-[85vh] rounded-2xl border border-[#e6dfd8] shadow-2xl flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="p-4 sm:p-5 bg-[#efe9de] border-b border-[#e6dfd8] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="w-5 h-5 text-[#8f482f]" />
-            <h3 className="font-serif text-lg sm:text-xl font-bold text-[#141413]">
-              System Methodology & Attribution Guide
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-[#e8e0d2] text-[#6c6a64]"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-5 sm:p-6 flex-1 overflow-y-auto space-y-5 text-xs sm:text-sm text-[#3d3d3a]">
-          <div className="space-y-2">
-            <h4 className="font-serif font-bold text-base text-[#141413] flex items-center gap-2">
-              <Satellite className="w-4 h-4 text-[#8f482f]" />
-              1. Satellite SAR Slick Detection & Filtering
-            </h4>
-            <p className="leading-relaxed text-[#6c6a64]">
-              Sentinel-1 Synthetic Aperture Radar (C-band VV) scans surface backscatter dampening caused by oil capillary wave suppression. A deep convolutional segmentation model extracts slick boundaries, rejecting biogenic lookalikes (algae, low-wind sheens) through dampening contrast variance.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-serif font-bold text-base text-[#141413] flex items-center gap-2">
-              <Waves className="w-4 h-4 text-[#0f8378]" />
-              2. Backward Lagrangian Drift Hindcasting
-            </h4>
-            <p className="leading-relaxed text-[#6c6a64]">
-              Using Copernicus ERA5 10m wind fields, HYCOM hydrodynamic surface currents, and Stokes wave drift vectors, OpenDrift reverses time step-by-step (-72 hours) tracking 10,000 virtual particles to identify the precise geographical origin of discharge.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-serif font-bold text-base text-[#141413] flex items-center gap-2">
-              <Radio className="w-4 h-4 text-[#d4a017]" />
-              3. AIS Dark Vessel Correlation & Multi-Factor Scoring
-            </h4>
-            <p className="leading-relaxed text-[#6c6a64]">
-              Vessels in the spatiotemporal search cone are evaluated with composite weighting:
-            </p>
-            <ul className="list-disc list-inside space-y-1 text-xs font-mono text-[#54433e]">
-              <li><strong>Spatial Proximity (40%):</strong> Distance from particle origin centroid.</li>
-              <li><strong>Temporal Consistency (30%):</strong> Intersecting time delta of ship position.</li>
-              <li><strong>AIS Dark Gap Anomaly (30%):</strong> Flagging deliberate transponder blackouts.</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="p-4 bg-[#efe9de] border-t border-[#e6dfd8] text-right">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-[#8f482f] hover:bg-[#a9583e] text-white rounded-lg text-xs font-semibold"
-          >
-            Got It
-          </button>
-        </div>
-      </div>
+    <div className="space-y-6 text-sm leading-relaxed max-w-[65ch]">
+      <LeadCaveat text={m.caveat} />
+      <Section title="Finding slicks in radar images">
+        <p>
+          A U-Net with a ResNet18 encoder marks possible oil in Sentinel-1 tiles. It is weak, and it raises many
+          false alarms. On {det.validationImages} validation images at a {det.threshold} threshold it scored:
+        </p>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 max-w-sm">
+          <dt>Oil-tile IoU</dt><dd className="num text-right">{det.iou.toFixed(4)}</dd>
+          <dt>Precision</dt><dd className="num text-right">{det.precision.toFixed(4)}</dd>
+          <dt>Recall</dt><dd className="num text-right">{det.recall.toFixed(4)}</dd>
+          <dt>Lookalike tiles with a false alarm</dt><dd className="num text-right">{det.lookalikeFalseAlarmPct}%</dd>
+          <dt>Clean-ocean tiles with a false alarm</dt><dd className="num text-right">{det.cleanOceanFalseAlarmPct}%</dd>
+        </dl>
+        <p className="label">Source: {det.source}</p>
+        <p>The two cases do not use this model. They start from slicks already labelled in the PANGAEA dataset.</p>
+      </Section>
+      <Section title="Tracing the slick back">
+        {d.particles && d.hoursBack ? (
+          <p>
+            {d.particles} particles start inside a box around the slick and are stepped {d.hoursBack} hours back
+            {d.hoursForward ? ` and ${d.hoursForward} hours forward` : ''}, once with each wind source ({d.windSources.join(' and ')}).
+          </p>
+        ) : (
+          <p>No case file is loaded, so the window and particle count are not shown.</p>
+        )}
+        {d.available ? (
+          <p>
+            Each step adds the HYCOM current to {d.windagePct}% of the wind, turned {d.deflectionDeg}° to allow for the
+            Earth's rotation. {d.integration}. {!d.waveDrift && 'Drift caused by waves is not modelled.'}
+          </p>
+        ) : (
+          <p>The drift module could not be loaded here, so its constants are not shown.</p>
+        )}
+        <p>The release time is not measured. It is always taken as the start of the backward window.</p>
+      </Section>
+      <Section title="Ranking vessels">
+        <p>
+          Vessels with Global Fishing Watch AIS records within {s.searchPaddingDeg}° of the slick and {s.dateWindowDays} days
+          either side are scored. Lower is a closer fit.
+        </p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>Distance from the origin: {s.distanceWeight * 100}% of the score, at its maximum from {s.distanceScaleKm} km.</li>
+          <li>Time from the assumed release: {s.timeWeight * 100}% of the score, at its maximum from {s.timeScaleHours} h.</li>
+          <li>
+            AIS gap: subtracts {s.gapIntentionalBonus} if GFW marks it likely intentional, {s.gapAnyBonus} if not. The gap
+            can fall anywhere in the search period, so it may have nothing to do with the release.
+          </li>
+        </ul>
+        <p>These weights were chosen by hand. There is no set of solved cases to calibrate them against.</p>
+      </Section>
     </div>
+  );
+};
+
+export const HelpCenterModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { data, error } = useFetch(fetchMethodology);
+  return (
+    <Modal title="How it works" subtitle="Numbers are read from the code that runs" onClose={onClose}>
+      {error && <p className="text-sm text-caution">{error}</p>}
+      {!data && !error && <p className="text-sm text-muted">Loading…</p>}
+      {data && <Body m={data} />}
+    </Modal>
   );
 };

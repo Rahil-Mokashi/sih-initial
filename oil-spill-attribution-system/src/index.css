@@ -1,78 +1,88 @@
 @import "tailwindcss";
 
+/* Colours follow a printed nautical chart: buff land, pale shallows, ink
+   linework, and magenta for anything drawn on top of the chart. Green means
+   "this file or service is present" and is never used for a vessel's score. */
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+
+  --color-paper: #f8f6ee;
+  --color-card: #fffefa;
+  --color-buff: #efe5c6;
+  --color-shallow: #d7e6ea;
+  --color-ink: #1b2a38;
+  --color-muted: #54616d;
+  --color-rule: #d8d4c4;
+  --color-magenta: #9c2463;
+  --color-magenta-dark: #7a184b;
+  --color-magenta-wash: #f6e6ee;
+  --color-era5: #0a6a92;
+  --color-ncep: #b4530a;
+  --color-caution: #8a4b00;
+  --color-caution-wash: #fbefd6;
+  --color-ok: #1f6b45;
+}
+
 @layer base {
-  :root {
-    --font-serif: 'Merriweather', serif;
-    --font-sans: 'Inter', sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
-  }
-
+  html, body, #root { height: 100%; }
   body {
+    background: var(--color-paper);
+    color: var(--color-ink);
     font-family: var(--font-sans);
-    color: #3d3d3a;
-    background-color: #faf9f5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible {
+    outline: 3px solid var(--color-era5);
+    outline-offset: 2px;
   }
 }
 
-.font-serif-display {
-  font-family: 'Merriweather', Georgia, serif;
+@layer components {
+  .card { @apply bg-card border border-rule rounded-lg; }
+  .btn, .btn-primary, .btn-quiet { @apply inline-flex items-center justify-center gap-2 min-h-10 px-3.5 rounded-md text-sm font-semibold border transition-colors; }
+  .btn-primary { @apply bg-ink border-ink text-white hover:bg-[#2c4155]; }
+  .btn-quiet { @apply bg-card border-rule text-ink hover:border-ink; }
+  .label { @apply text-xs text-muted; }
+  .num { @apply font-mono tabular-nums; }
 }
 
-.font-sans-body {
-  font-family: 'Inter', system-ui, sans-serif;
+/* Dialogs are native <dialog> elements, which trap focus, close on Escape
+   and restore focus without any extra code. */
+dialog {
+  margin: auto;
+  color: inherit;
 }
+dialog::backdrop { background: rgb(27 42 56 / 0.55); }
 
-.font-mono-code {
-  font-family: 'JetBrains Mono', monospace;
-}
-
-/* Modal mount transition. `animate-fadeIn` is already referenced by every
-   modal (VesselDossierModal, PdfReportModal, HelpCenterModal,
-   SystemStatusModal) but was never defined, so modals were popping in with
-   no transition at all. Defining it here fixes all of them at once. */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
-.animate-fadeIn {
-  animation: fadeIn 0.18s ease-out;
-}
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #f4f4f0;
-}
-::-webkit-scrollbar-thumb {
-  background: #dac1ba;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #87736d;
-}
-
-/* Print Styles for PDF Generation */
+/* With a dialog open, print the dialog alone, at full length. */
 @media print {
-  body {
-    background-color: #ffffff !important;
-    color: #000000 !important;
+  @page { margin: 14mm; }
+  html, body, #root { height: auto; background: #fff; }
+  .no-print { display: none !important; }
+  body:has(dialog[open]) .app-shell { display: none !important; }
+  dialog[open] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    margin: 0;
+    height: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: 0 !important;
+    overflow: visible !important;
   }
-  .no-print {
-    display: none !important;
-  }
-  .print-only {
-    display: block !important;
-  }
-  .page-break-after {
-    page-break-after: always;
-  }
+  dialog[open] .dialog-body { overflow: visible !important; max-height: none !important; padding: 0 !important; }
+  dialog::backdrop { display: none; }
 }

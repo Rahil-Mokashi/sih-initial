@@ -4,7 +4,7 @@
 Sentinel-1 SAR satellite imagery, trace the slick backward through wind/ocean current data
 to estimate where and when it started AND forward to predict where it's headed, then
 cross-reference AIS vessel tracking data (proximity, trajectory, behavioural anomalies) to
-produce a **ranked, evidence-backed list of suspect vessels — not a single verdict.**
+produce a **ranked, evidence-backed list of vessels to check — not a single verdict.**
 
 ## Pipeline
 
@@ -19,7 +19,7 @@ SAR image → detection model → oil mask → geometric characterization
      AIS vessel presence + trajectory + AIS-gap behavior (Global Fishing Watch,
                     checked against the FULL raw candidate pool)
                                   ↓
-    ranked, evidence-backed suspect list (proximity/timing/trajectory/behavior
+    ranked, evidence-backed list of vessels to check (proximity/timing/trajectory/behavior
                          all shown as separate fields)
                                   ↓
       interactive dashboard (real + anonymized builds, print-to-PDF export)
@@ -68,9 +68,11 @@ SAR image → detection model → oil mask → geometric characterization
   sortable/expandable vessel ranking cards (with AIS-gap evidence as an always-visible
   flag, not buried), a multi-case comparison table, and a print-to-PDF report export
   (browser-native, no new dependency).
-- **Test suite**: 28 passing pytest tests covering the pure-logic pieces (geo math, GFW
-  scoring, bbox rasterization, Ekman rotation, mask geometry, a real regression test for a
-  rounding bug hit during development).
+- **Test suite**: pytest covers the pure-logic pieces, the demo data, the ranking stress test,
+  the API and the review log; CI also type-checks and builds the frontend
+- **React app and FastAPI backend**: open on a fresh clone with two demo cases (real drift
+  tracks, fictional vessels), a native drift map, a stress test of the ranking over 500
+  scenarios, stored detector failures, and an append-only SQLite review log
 
 ## What's still weak (the honest gap)
 
@@ -105,17 +107,20 @@ SAR image → detection model → oil mask → geometric characterization
 
 ## Key numbers as of this summary
 
-- Detection: best real held-out oil-tiles-only IoU **0.1057** (val set, threshold 0.35)
+- Detection: current baseline, nodata-masked on all 386 validation images: oil-tile IoU
+  **0.1056**, precision 0.1383, recall 0.4800, with a false alarm on 86.3% of lookalike and
+  62.4% of clean-ocean tiles (`reports/phaseA/A6_nodata_masking_baseline.md`)
+- Detection, earlier figure: best real held-out oil-tiles-only IoU **0.1057** (val set, threshold 0.35)
   from the original/best checkpoint — also 0.1645 on the actual Part III test set at an
   earlier evaluation (threshold 0.18). Three loss/sampling variants tried and confirmed
   *worse* by real threshold-swept evaluation, not just guessed at. Currently retraining
   the real best config with LR decay, epoch 43/60.
 - Two validated real cases, full-pool attribution (5 of 355 / 14 of 1006 candidates had a
-  real AIS gap): ow-0001 (12.9km detection→origin distance, top suspect **SANCO SEA** at
-  100% match score — flipped from THOR FREYJA once real AIS-gap behavioral evidence was
-  added, driven by a real GFW-flagged intentional AIS disabling event) and ow-0002 (31.4km,
-  top suspect **ALAWAD1** at 98.4% match score, unchanged — no real AIS gap among its top
-  candidates)
+  real AIS gap): ow-0001 (12.9km detection→origin distance, the highest-ranked
+  lead changed once AIS-gap evidence was added, and its 100% match score is the capped
+  maximum of an uncalibrated scale, not a certainty) and ow-0002 (31.4km, highest-ranked lead
+  at 98.4% match score, no AIS gap among its top candidates). A ranked lead is not evidence
+  of guilt; the source may be a vessel not on the list
 - GFW API usage: still well under 200 total requests this project (69 alone for the
   full-pool behavioral rescoring across both cases), far under the 50,000/day limit
 

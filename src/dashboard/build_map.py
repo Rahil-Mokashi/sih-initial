@@ -15,12 +15,12 @@ Dark navy/amber/teal theme matching the dashboard shell
 (build_dashboard.py) -- see DECISIONS.md "Dashboard visual redesign" for
 where this design language came from. Colors:
   - amber (#f4b95a): the drift trace itself (particle tracks, origin
-    marker) and the #1-ranked "top suspect" vessel -- the two things the
+    marker) and the #1-ranked vessel -- the two things the
     whole pipeline is pointing at.
   - steel blue (#5b8fb0): NCEP/NCAR fallback wind source, kept visually
     distinct from amber's ERA5-primary meaning.
   - teal (#4ed4a6): candidate vessels ranked below #1 -- present as
-    evidence, not (yet) the leading suspect.
+    evidence, not (yet) the leading candidate.
   - alert red (#d9534f): the actual detection point.
 """
 
@@ -48,7 +48,7 @@ N_VESSEL_MARKERS = 10  # how many top-ranked candidates to plot on the map itsel
 
 SOURCE_COLORS = {"ERA5": "#f4b95a", "NCEP/NCAR": "#5b8fb0"}
 DETECTION_COLOR = "#d9534f"
-TOP_SUSPECT_COLOR = "#f4b95a"
+TOP_LEAD_COLOR = "#f4b95a"
 CANDIDATE_COLOR = "#4ed4a6"
 
 # Restyles Leaflet's own chrome (popups, layer control, zoom buttons) to
@@ -455,16 +455,16 @@ def build_map(data: dict, ranking: dict | None) -> folium.Map:
             ship_name = v["ship_name"] or "(unnamed)"
             folium.Marker(
                 [v["lat"], v["lon"]],
-                # Top suspect gets a permanent label (real ship name), matching the
-                # user-supplied reference mockup's always-visible top-suspect marker --
+                # The highest-ranked lead gets a permanent label (real ship name), matching the
+                # user-supplied reference mockup's always-visible top-ranked marker --
                 # every other candidate stays hover-only so the default view isn't
                 # cluttered with N labels.
                 tooltip=(
-                    folium.Tooltip(f"★ {ship_name} — top suspect", permanent=True, direction="right")
+                    folium.Tooltip(f"★ {ship_name} — highest-ranked lead", permanent=True, direction="right")
                     if is_top else f"#{v['rank']} {ship_name} -- {v['match_score_pct']:.0f}% match score"
                 ),
                 popup=folium.Popup(
-                    f"<b>#{v['rank']} {ship_name}</b>{' &mdash; TOP SUSPECT' if is_top else ''}<br>"
+                    f"<b>#{v['rank']} {ship_name}</b>{' &mdash; highest-ranked lead' if is_top else ''}<br>"
                     f"MMSI {v['mmsi'] or '-'} &middot; flag {v['flag'] or '-'}<br>"
                     f"{v['distance_km']:.1f} km from origin, {v['time_gap_hours']:.1f}h time gap<br>"
                     f"match score: {v['match_score_pct']:.0f}%",
