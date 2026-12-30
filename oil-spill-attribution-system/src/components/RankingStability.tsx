@@ -63,7 +63,7 @@ export const RankingStability: React.FC<RankingStabilityProps> = ({ currentCase,
         <h2 id="stability-title" className="font-serif text-xl font-semibold">Would these leads survive different assumptions?</h2>
         <p className={`mt-2 px-3 py-2 rounded-md font-semibold ${s.hasStableLead ? 'bg-shallow' : 'bg-caution-wash'}`}>{stabilityVerdict(s)}.</p>
         <p className="text-sm mt-2 max-w-[75ch]">
-          The vessels were ranked again {s.scenarios} times, {s.scope}, each time with a different wind source, release time and set of weights.
+          The vessels were ranked again {s.scenarios} times, {s.scope}, each time with a randomly drawn wind source, release time and set of weights.
           The counts show how much the order depends on our assumptions. They are not probabilities.
         </p>
       </div>

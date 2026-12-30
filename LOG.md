@@ -2349,5 +2349,6 @@ No training was run, and no model result was changed or added.
 **Open**
 - The videos and screenshots in `demo_video_assets/` still show the old app and its claims,
   and `_record_react_app.py` targets the old screens.
-- `src/dashboard/output/` still holds real ship names beside "suspect" wording. The builder's
+- `src/dashboard/output/` still holds real ship names beside "suspect" wording, and
+  `src/dashboard/output_anon/` still says "suspect" and "confirmed". The builder's
   wording is changed; the pages need rebuilding from the real data.

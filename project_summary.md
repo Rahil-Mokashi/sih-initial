@@ -73,6 +73,9 @@ SAR image → detection model → oil mask → geometric characterization
 - **React app and FastAPI backend**: open on a fresh clone with two demo cases (real drift
   tracks, fictional vessels), a native drift map, a stress test of the ranking over 500
   scenarios, stored detector failures, and an append-only SQLite review log
+
+## What's still weak (the honest gap)
+
 - **Detection model** (SAR image → oil mask): a U-Net + ResNet18 encoder (ImageNet-
   pretrained). Real story, including a real mid-course correction: raw training-loop
   `val_dice` plateaued near 0.022-0.0235, which looked like a broken model (below a

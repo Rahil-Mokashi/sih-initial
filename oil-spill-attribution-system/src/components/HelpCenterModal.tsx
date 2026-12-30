@@ -35,7 +35,7 @@ const Body: React.FC<{ m: Methodology }> = ({ m }) => {
       <Section title="Tracing the slick back">
         {d.particles && d.hoursBack ? (
           <p>
-            {d.particles} particles start inside the slick outline and are stepped {d.hoursBack} hours back
+            {d.particles} particles start inside a box around the slick and are stepped {d.hoursBack} hours back
             {d.hoursForward ? ` and ${d.hoursForward} hours forward` : ''}, once with each wind source ({d.windSources.join(' and ')}).
           </p>
         ) : (

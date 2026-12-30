@@ -108,7 +108,7 @@ export function App() {
             onOpenHelp={() => setDialog('help')}
             onOpenSystemStatus={() => setDialog('status')}
           />
-          <main className="flex-1 min-w-0 overflow-y-auto" tabIndex={-1}>
+          <main className="relative flex-1 min-w-0 overflow-y-auto" tabIndex={-1}>
             <div className="max-w-[1500px] mx-auto pb-10">
               <KpiStrip currentCase={currentCase} />
               <div className="px-4 sm:px-6 pt-5 space-y-5">

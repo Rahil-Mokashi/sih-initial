@@ -108,7 +108,8 @@ checkpoint trained on other bands needs a JSON file of the same name beside it, 
 `{"bands": [2], "normalization_db": [[-30, -10]], "threshold": 0.35}` with its own values.
 
 **Without a server.** `src/dashboard/output_anon/index.html` is the older static dashboard
-with vessel names removed. Open it in a browser. Its maps load Leaflet and tiles from the internet.
+with vessel names removed. It was built before the wording was corrected, so it still says
+"suspect" and "confirmed"; read those as "lead" and "computed". Open it in a browser. Its maps load Leaflet and tiles from the internet.
 
 ## Prerequisites
 

@@ -4,7 +4,7 @@ import type { CaseRecord } from '../types';
 export const DataProvenanceGrid: React.FC<{ currentCase: CaseRecord }> = ({ currentCase }) => {
   const p = currentCase.provenance;
   const rows = [
-    ['Slick outline', 'PANGAEA labelled Sentinel-1 slicks', currentCase.slickSource],
+    ['Slick position', 'PANGAEA labelled Sentinel-1 slicks', currentCase.slickSource],
     ['Drift', p.driftModel, p.driftDetail],
     ['Vessels', p.aisSource, p.aisDetail],
     ['Detector', p.detectionModel, p.detectionDetail],
